@@ -88,3 +88,11 @@ La sección ya no son pestañas cerradas: cada categoría dice cuánto se distri
 incluye con sus toneladas (los 10 de más peso; el resto en «Otros productos», `CONFIG.PRODUCTOS_POR_CATEGORIA`). Sale de la
 ruta `categorias`. La parte estimada (11–24 ago) también se reparte por producto con `MEZCLA_ANTERIOR`, que ahora trae una
 fila por destino, categoría y producto (los 6 de más peso por destino y categoría; el resto como «Otros productos»).
+
+## Formato del DADI y el mapa (noviembre de 2026)
+- El DADI entrega `CONSOLIDADO_DESPACHOS_POR_FECHA_Y_MUNICIPIO_…xlsx`: una pestaña por día con los municipios agrupados y
+  subtotales, más tres de resumen (`TONELADAS POR DIA`, `TONELADAS POR MUNICIPIO`, `MATRIZ DIA x MUNICIPIO`). Las 55 pestañas
+  de días coinciden con la hoja DESPACHOS (mismas filas y pesos). El prompt de `docs/06` sabe leer ese formato.
+- El DADI NO maneja los despachos por día ni por número: solo las toneladas que llegaron a cada municipio. Por eso el mapa
+  es quieto (sin línea de tiempo): un punto azul en Cali con una línea a cada municipio y su total de toneladas, y dos
+  puntos naranja (Cartago y Buenaventura). La página no muestra números de despachos.

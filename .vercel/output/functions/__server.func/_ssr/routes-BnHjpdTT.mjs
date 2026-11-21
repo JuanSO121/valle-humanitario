@@ -1,7 +1,7 @@
 import { r as __toESM } from "../_runtime.mjs";
 import { a as require_react, i as require_jsx_runtime, r as useQueryClient, t as useQuery } from "../_libs/react+tanstack__react-query.mjs";
 import { C as ArrowUp, S as BedDouble, _ as Droplets, a as Search, b as ChevronLeft, c as Package, d as MapPin, f as House, g as ExternalLink, h as FilePenLine, i as ShieldCheck, l as Menu, m as FileText, n as Warehouse, p as HandHeart, r as Shirt, s as PawPrint, t as X, u as Map$1, v as CookingPot, w as Apple, x as ChevronDown } from "../_libs/lucide-react.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-COtlNXNo.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-BnHjpdTT.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var __defProp = Object.defineProperty;
@@ -558,47 +558,6 @@ function fechaLarga(iso) {
 	const nombre = MESES[Number(mes) - 1];
 	if (!anio || !dia || !nombre) return "";
 	return `${Number(dia)} de ${nombre} de ${anio}`;
-}
-/** «2026-08-25» -> «25 de agosto». */
-function diaMes(iso) {
-	if (!iso) return "";
-	const [, mes, dia] = iso.split("-");
-	const nombre = MESES[Number(mes) - 1];
-	return nombre && dia ? `${Number(dia)} de ${nombre}` : "";
-}
-/**
-* municipalityName.ts
-* -----------------------------------------------------------------------
-* Normalización de NOMBRES de municipio para comparar texto contra texto.
-*
-* Existe porque `normId` (@/lib/id) NO sirve para esto: solo recorta
-* ceros a la izquierda de IDs numéricos, no hace case-fold ni saca
-* tildes. Usarlo para comparar "Riofrío" contra "RIOFRIO" da falso
-* negativo — ese era el bug que impedía que el polígono del municipio
-* quedara resaltado al seleccionar su destino en el mapa.
-*
-* Para unir contra el GeoJSON de límites municipales seguí usando el
-* código DANE (getTerritoryStatByCode). Esto es solo el fallback para
-* cuando del otro lado no hay código (ej. DestinoResumenLista, que trae
-* id/nombre/lat/lon/tipo y nada más).
-* -----------------------------------------------------------------------
-*/
-/** Alias entre el nombre oficial DANE y el de uso corriente, en ambos sentidos. */
-var NAME_ALIASES = [["Guadalajara de Buga", "Buga"], ["Santiago de Cali", "Cali"]];
-function normMunicipalityName(name) {
-	return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase().replace(/\s+/g, " ");
-}
-var ALIAS_MAP = /* @__PURE__ */ new Map();
-for (const [a, b] of NAME_ALIASES) {
-	ALIAS_MAP.set(normMunicipalityName(a), normMunicipalityName(b));
-	ALIAS_MAP.set(normMunicipalityName(b), normMunicipalityName(a));
-}
-/** true si los dos nombres designan el mismo municipio, tildes y alias incluidos. */
-function sameMunicipality(a, b) {
-	if (!a || !b) return false;
-	const na = normMunicipalityName(a);
-	const nb = normMunicipalityName(b);
-	return na === nb || ALIAS_MAP.get(na) === nb;
 }
 /**
 * data/categorias.ts
@@ -1353,6 +1312,33 @@ function Detalle$1({ categoria: c }) {
 	});
 }
 /**
+* municipalityName.ts
+* -----------------------------------------------------------------------
+* Normalización de NOMBRES de municipio para comparar texto contra texto.
+*
+* Existe porque `normId` (@/lib/id) NO sirve para esto: solo recorta
+* ceros a la izquierda de IDs numéricos, no hace case-fold ni saca
+* tildes. Usarlo para comparar "Riofrío" contra "RIOFRIO" da falso
+* negativo — ese era el bug que impedía que el polígono del municipio
+* quedara resaltado al seleccionar su destino en el mapa.
+*
+* Para unir contra el GeoJSON de límites municipales seguí usando el
+* código DANE (getTerritoryStatByCode). Esto es solo el fallback para
+* cuando del otro lado no hay código (ej. DestinoResumenLista, que trae
+* id/nombre/lat/lon/tipo y nada más).
+* -----------------------------------------------------------------------
+*/
+/** Alias entre el nombre oficial DANE y el de uso corriente, en ambos sentidos. */
+var NAME_ALIASES = [["Guadalajara de Buga", "Buga"], ["Santiago de Cali", "Cali"]];
+function normMunicipalityName(name) {
+	return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase().replace(/\s+/g, " ");
+}
+var ALIAS_MAP = /* @__PURE__ */ new Map();
+for (const [a, b] of NAME_ALIASES) {
+	ALIAS_MAP.set(normMunicipalityName(a), normMunicipalityName(b));
+	ALIAS_MAP.set(normMunicipalityName(b), normMunicipalityName(a));
+}
+/**
 * MunicipiosSection.tsx — "¿Cuánta ayuda recibió cada municipio?"
 * -----------------------------------------------------------------------
 * Tres bandas, como el resto de las piezas de la campaña: el titular sobre
@@ -1845,7 +1831,7 @@ function Fila({ categoria: c, indice, abierta, controla, onToggle }) {
 * cliente dibujan los dos el marcador de carga.
 * -----------------------------------------------------------------------
 */
-var cargarMapa = () => import("./MapaToneladas-qgawC9HM.mjs");
+var cargarMapa = () => import("./MapaToneladas-BBSLf1tt.mjs");
 var Mapa = (0, import_react.lazy)(() => cargarMapa().then((modulo) => ({ default: modulo.MapaToneladas })));
 /** Cuánto antes de llegar se monta. Un poco más de una pantalla. */
 var MARGEN_ANTICIPADO = "800px 0px";
@@ -2578,4 +2564,4 @@ function StoryPage() {
 var routes_exports = /* @__PURE__ */ __exportAll({ component: () => SplitComponent });
 var SplitComponent = StoryPage;
 //#endregion
-export { toneladas as a, diaMes as i, colorDeGrupo as n, useMunicipios as o, sameMunicipality as r, useResumen as s, routes_exports as t };
+export { useMunicipios as i, colorDeGrupo as n, toneladas as r, routes_exports as t };

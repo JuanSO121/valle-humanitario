@@ -1,41 +1,29 @@
 /**
  * MapaToneladas.tsx — "Mapa de Ayudas"
  * -----------------------------------------------------------------------
- * Los 42 municipios del Valle, pintados según las toneladas aproximadas
- * que recibieron, con la línea de tiempo del mapa de siempre: se mueve el
- * deslizador (o se reproduce, día por día) y cada municipio se enciende
- * cuando le llega ayuda.
+ * Los 42 municipios del Valle, pintados según las toneladas aproximadas que
+ * han recibido hasta ahora. Es un mapa QUIETO y sencillo:
  *
- * LA IDENTIDAD ES LA DEL MAPA ORIGINAL
+ *   · Un punto azul: el centro de acopio de la Gobernación, en Cali. De él sale
+ *     una línea a cada municipio, y cada municipio dice su total de toneladas.
+ *   · Dos puntos naranja: los otros centros de distribución (Cartago y
+ *     Buenaventura).
+ *   · Al tocar un municipio, el detalle de lo que recibió.
  *
- * Mismo tema oscuro (`theme-ayudas`), mismas píldoras arriba, mismo
- * marcador de «Ayuda entregada» con sus dígitos rodantes, mismo panel de
- * filtros, misma línea de tiempo, mismo «¿Cómo leer este mapa?» y la misma
- * rampa de azules, de menos a más volumen. Cambia el dato, no el diseño.
+ * NO HAY LÍNEA DE TIEMPO NI DÍAS. El DADI no maneja los despachos por día ni por
+ * número: lo que se conoce es el total de toneladas que le llegó a cada
+ * municipio. Por eso el mapa no cuenta despachos ni los reproduce día por día.
  *
- * QUÉ SE PUEDE MOSTRAR CON EL DATO NUEVO, Y QUÉ NO
+ * LAS LÍNEAS son un trazo esquemático desde Cali, no la ruta de cada entrega: el
+ * consolidado no dice de dónde salió cada despacho.
  *
- * El consolidado trae fecha, destino y peso de cada despacho, así que todo
- * lo que depende del TIEMPO y del PESO está: línea de tiempo por día,
- * acumulado, «solo ese día», pulsos de llegada y el detalle por municipio.
- * No trae el ORIGEN de cada despacho. Por eso las líneas animadas NO dicen
- * «este despacho salió de aquí»: son un trazo ESQUEMÁTICO desde el centro de
- * acopio de Cali (el de la Gobernación) hasta cada municipio que recibe
- * ayuda, para ver cómo se va extendiendo la entrega. La leyenda y el
- * «¿Cómo leer este mapa?» lo dicen. Si algún día el Excel registra el punto
- * de salida de cada despacho, el origen de cada arco sale de ahí.
- *
- * LA ESCALA
- *
- * Seis tonos por cuantiles de lo que recibieron los municipios, calculados
- * sobre TODO el período (no sobre el día): así un municipio no cambia de
- * color porque otro dejó de recibir. Un municipio sin despachos en la
- * ventana que se mira va en gris, distinto del tono más claro: «no hay
+ * LA ESCALA: seis tonos por cuantiles de lo que recibieron los municipios. Un
+ * municipio sin registro va en gris, distinto del tono más claro: «no hay
  * registro» no es «poco».
  *
- * ACCESIBLE: un mapa no se opera con teclado ni lo lee un lector de
- * pantalla. Las mismas cifras están, municipio por municipio, en
- * «¿Cuánta ayuda recibió cada municipio?», y el mapa lo indica.
+ * ACCESIBLE: un mapa no se opera con teclado ni lo lee un lector de pantalla.
+ * Las mismas cifras están, municipio por municipio, en «¿Cuánta ayuda recibió
+ * cada municipio?», y el mapa lo indica.
  * -----------------------------------------------------------------------
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -49,19 +37,17 @@ import type {
 import "maplibre-gl/dist/maplibre-gl.css";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { CircleHelp, RotateCcw, X } from "lucide-react";
-import { useMunicipios, useResumen } from "@/application/hooks/useTablero";
+import { useMunicipios } from "@/application/hooks/useTablero";
 import type { Municipio, Zona } from "@/domain/entities";
 import { valleMunicipios } from "@/data/valleMunicipios";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useFirstVisit } from "@/hooks/use-first-visit";
-import { diaMes, entero, toneladas } from "@/lib/formato";
-import { sameMunicipality } from "@/lib/municipalityName";
+import { entero, toneladas } from "@/lib/formato";
 import { colorDeGrupo } from "@/presentation/data/categorias";
 import { buildArcCoordinates, buildPulseGradient, type LngLat } from "./arcGeometry";
 import { createArcAnimationEngine } from "./arcAnimationEngine";
 import { createArrivalPulseEngine } from "./arrivalPulseEngine";
 import { ContextualPanel } from "./ContextualPanel";
-import { Timeline } from "./Timeline";
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
@@ -93,9 +79,11 @@ const SELECCIONADO = "#FFD400";
 
 /** El centro de acopio de la Gobernación, desde donde parten las líneas. */
 const DANE_CALI = "76001";
+// Los otros dos centros de distribución (puntos naranja): Cartago y Buenaventura.
+const DANES_PUNTOS = new Set(["76147", "76109"]);
 const COLOR_ORIGEN = "#2f6fed";
 const COLOR_PUNTO = "#E2690E";
-const COLOR_ARCO_TENUE = "rgba(232,236,243,0.22)";
+const COLOR_ARCO_TENUE = "rgba(232,236,243,0.45)";
 const COLOR_ARCO_PULSO = "#e8ecf3";
 
 /** Grosor de la línea según las toneladas que lleva: crece despacio. */
@@ -193,7 +181,7 @@ export function MapaToneladas() {
 
 function Mapa({ municipios }: { municipios: Municipio[] }) {
   const isMobile = useIsMobile();
-  const intro = useFirstVisit("mapa-ayudas-intro-v2");
+  const intro = useFirstVisit("mapa-ayudas-intro-v3");
   const [ayuda, setAyuda] = useState(false);
   const contenedor = useRef<HTMLDivElement>(null);
   const mapaRef = useRef<MapLibreMap | null>(null);
@@ -211,20 +199,14 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
   const crecenVacio = useRef(true);
   const pulsosVacio = useRef(true);
 
-  const [fecha, setFecha] = useState<string | null>(null);
-  const [lente, setLente] = useState<Lente>("acumulado");
+  // Sin línea de tiempo: siempre se ve el total de lo recibido hasta ahora.
+  const fecha: string | null = null;
+  const lente: Lente = "acumulado";
   const [zona, setZona] = useState<FiltroZona>("todas");
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [rutas, setRutas] = useState<ModoRutas>("auto");
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
   const [vistaToken, setVistaToken] = useState(0);
-
-  // Las fechas con despachos, ordenadas: son los pasos de la línea de tiempo.
-  const fechas = useMemo(() => {
-    const s = new Set<string>();
-    for (const m of municipios) for (const d of m.dias ?? []) s.add(d.fecha);
-    return [...s].sort();
-  }, [municipios]);
 
   const porDane = useMemo(() => new Map(municipios.map((m) => [m.codigoDane, m])), [municipios]);
 
@@ -257,28 +239,12 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
   );
   const elegido = seleccion ? (porDane.get(seleccion) ?? null) : null;
 
-  // Los puntos de distribución: destinos del consolidado que no son un
-  // municipio sino un lugar DENTRO de uno («Cartago – CAP»). Su peso no suma
-  // al municipio; acá se dice. Sale del resumen, sin escribir nada a mano.
-  const { data: resumenApi } = useResumen();
-  const puntosPorDane = useMemo(() => {
-    const out = new Map<string, { nombre: string; toneladas: number }[]>();
-    if (!resumenApi || !resumenApi.disponible) return out;
-    for (const d of resumenApi.calidad.traslados.destinos) {
-      const prefijo = d.nombre.split(/\s[–-]\s/)[0] ?? "";
-      const m = municipios.find((x) => sameMunicipality(x.nombre, prefijo));
-      if (!m) continue;
-      const lugar = d.nombre
-        .slice(prefijo.length)
-        .replace(/^\s[–-]\s/, "")
-        .trim();
-      out.set(m.codigoDane, [
-        ...(out.get(m.codigoDane) ?? []),
-        { nombre: lugar || d.nombre, toneladas: d.toneladas },
-      ]);
-    }
-    return out;
-  }, [resumenApi, municipios]);
+  // Los puntos de distribución (naranja): Cartago y Buenaventura.
+  const puntosPorDane = useMemo(
+    () =>
+      new Set(municipios.filter((m) => DANES_PUNTOS.has(m.codigoDane)).map((m) => m.codigoDane)),
+    [municipios],
+  );
 
   const origen = useMemo<LngLat | null>(() => {
     const cali = porDane.get(DANE_CALI);
@@ -286,31 +252,15 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
   }, [porDane]);
 
   /**
-   * Las líneas del momento, con una regla única:
-   *
-   *   · con la línea de tiempo en el día X: una línea desde Cali a cada municipio
-   *     que recibió ayuda ESE día, con el peso de ese día. Las de los días
-   *     anteriores no se dibujan: el color del municipio ya guarda lo acumulado;
-   *     la línea cuenta lo que pasa hoy.
-   *   · sin línea de tiempo y con un municipio elegido: su línea, con su total.
-   *   · sin ninguna de las dos: ninguna (un mapa quieto con todas las líneas satura).
-   *
-   * La clave lleva el día: dos días seguidos al mismo municipio son dos líneas
-   * distintas, y por eso la segunda vuelve a animarse.
+   * Una línea desde Cali a cada municipio que ha recibido ayuda, con su total.
+   * Quietas: no hay línea de tiempo, así que no hay nada que animar.
    */
   const arcosVivos = useMemo(() => {
     if (!origen || rutas === "ninguna") return [];
-    if (!seleccion && fecha === null) return [];
     return municipios
-      .filter((m) => m.codigoDane !== DANE_CALI && enZona(m))
-      .filter((m) => !seleccion || m.codigoDane === seleccion)
-      .map((m) => ({
-        m,
-        clave: `CALI::${m.codigoDane}::${fecha ?? "total"}`,
-        peso: fecha === null ? m.toneladas : valorEn(m, "jornada", fecha),
-      }))
-      .filter((x) => x.peso > 0);
-  }, [municipios, origen, rutas, enZona, seleccion, fecha]);
+      .filter((m) => m.codigoDane !== DANE_CALI && enZona(m) && m.toneladas > 0)
+      .map((m) => ({ m, clave: `CALI::${m.codigoDane}::total`, peso: m.toneladas }));
+  }, [municipios, origen, rutas, enZona]);
 
   const hayLineas = arcosVivos.length > 0;
 
@@ -567,8 +517,7 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
           dane,
           valor: valor > 0 ? valor : -1,
           estado: dane === seleccion ? 2 : filtrado ? 1 : 0,
-          // ¿Recibió ayuda ese día? Solo con la línea de tiempo en un día.
-          hoy: fecha !== null && m && !filtrado && valorEn(m, "jornada", fecha) > 0 ? 1 : 0,
+          hoy: 0,
         },
       };
     });
@@ -632,14 +581,14 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
     (map.getSource("puntos") as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
       features: municipios
-        .filter((m) => puntosPorDane.has(m.codigoDane))
+        .filter((m) => DANES_PUNTOS.has(m.codigoDane))
         .map((m) => ({
           type: "Feature",
           properties: {},
           geometry: { type: "Point", coordinates: [m.longitud, m.latitud] },
         })),
     } as never);
-  }, [municipios, puntosPorDane, vistaToken]);
+  }, [municipios, vistaToken]);
 
   // --- las líneas: se sincronizan con el motor de animación ---
   useEffect(() => {
@@ -664,29 +613,10 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
     cambio.current = "snap";
   }, [arcosVivos, origen]);
 
-  // --- pulsos: un anillo por municipio que recibe ayuda el día que se llega a él ---
-  const lanzarPulsos = useCallback(
-    (dia: string) => {
-      const ahora = performance.now();
-      for (const m of municipios) {
-        if (!enZona(m)) continue;
-        if (!(m.dias ?? []).some((d) => d.fecha === dia)) continue;
-        // Quien tiene línea ese día pulsa al LLEGAR la línea (ver el bucle de
-        // animación). Pulsan de una vez los que no la tienen: Cali (es el origen),
-        // todo si las líneas están ocultas, y los que no son el municipio elegido.
-        const esperaLinea =
-          rutas === "auto" &&
-          m.codigoDane !== DANE_CALI &&
-          (!seleccion || m.codigoDane === seleccion);
-        if (!esperaLinea) pulsos.current.spawn(m.codigoDane, ahora);
-      }
-    },
-    [municipios, enZona, rutas, seleccion],
-  );
-
   useEffect(() => {
     let raf = 0;
-    const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // El mapa está quieto: sin línea de tiempo no hay nada que animar.
+    const quieto = true;
 
     /** Traduce un cuadro del motor a las capas de MapLibre. */
     const dibujarArcos = (map: MapLibreMap, ahora: number, sinMovimiento: boolean) => {
@@ -789,31 +719,7 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
     return () => cancelAnimationFrame(raf);
   }, [porDane]);
 
-  // --- acciones de la línea de tiempo ---------------------------------------
-  const activar = (primera: string) => {
-    // Empezar en un día también lo anima: sus líneas salen desde Cali.
-    cambio.current = "advance";
-    setFecha(primera);
-    pulsos.current.clear();
-    lanzarPulsos(primera);
-  };
-  const buscar = (d: string) => {
-    setFecha(d);
-    pulsos.current.clear();
-  };
-  const avanzar = (d: string) => {
-    cambio.current = "advance";
-    setFecha(d);
-    lanzarPulsos(d);
-  };
-  const salir = () => {
-    setFecha(null);
-    setLente("acumulado");
-    pulsos.current.clear();
-  };
-
   const reiniciar = () => {
-    salir();
     setRutas("auto");
     setZona("todas");
     setSeleccion(null);
@@ -833,13 +739,6 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
       essential: false,
     });
   }, [elegido]);
-
-  const corte =
-    fecha === null
-      ? "Total del Valle"
-      : lente === "jornada"
-        ? `Solo el ${diaMes(fecha)}`
-        : `Hasta el ${diaMes(fecha)}`;
 
   return (
     <div className="theme-ayudas relative h-full min-h-[26rem] w-full overflow-hidden bg-background">
@@ -863,15 +762,10 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
       />
       {/* Con un municipio elegido, el panel ya trae sus cifras: el marcador
           del total se oculta para no taparse con él. */}
-      {!elegido && (
-        <Marcador toneladas={resumen.toneladas} municipios={resumen.municipios} corte={corte} />
-      )}
+      {!elegido && <Marcador toneladas={resumen.toneladas} municipios={resumen.municipios} />}
 
       {!isMobile && (
         <PanelControles
-          lente={lente}
-          setLente={setLente}
-          hayFecha={fecha !== null}
           zona={zona}
           setZona={setZona}
           zonas={zonas}
@@ -893,10 +787,6 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
             <div className="pointer-events-auto absolute inset-x-3 bottom-[11.75rem] z-10 max-h-[45dvh] overflow-y-auto">
               <PanelControles
                 enLinea
-
-                lente={lente}
-                setLente={setLente}
-                hayFecha={fecha !== null}
                 zona={zona}
                 setZona={setZona}
                 zonas={zonas}
@@ -918,24 +808,10 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
         >
           <DetalleMunicipio
             municipio={elegido}
-            fecha={fecha}
-            puntos={puntosPorDane.get(elegido.codigoDane) ?? []}
+            esPunto={puntosPorDane.has(elegido.codigoDane)}
             esCali={elegido.codigoDane === DANE_CALI}
           />
         </ContextualPanel>
-      )}
-
-      {!(isMobile && elegido) && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center px-3 [&>*]:w-full md:[&>*]:w-auto">
-          <Timeline
-            dates={fechas}
-            currentDate={fecha}
-            onActivate={activar}
-            onSeek={buscar}
-            onAdvance={avanzar}
-            onExit={salir}
-          />
-        </div>
       )}
 
       {(intro.show || ayuda) && (
@@ -1040,15 +916,7 @@ function BarraSuperior({
 }
 
 /** El marcador de «Ayuda entregada», con dígitos que ruedan al cambiar. */
-function Marcador({
-  toneladas: valor,
-  municipios,
-  corte,
-}: {
-  toneladas: number;
-  municipios: number;
-  corte: string;
-}) {
+function Marcador({ toneladas: valor, municipios }: { toneladas: number; municipios: number }) {
   return (
     <div className="pointer-events-none absolute inset-x-3 top-[calc(4.5rem+env(safe-area-inset-top))] z-10 select-none md:inset-x-auto md:right-4 md:top-[calc(1rem+env(safe-area-inset-top))] md:w-[19rem]">
       <div className="flex items-center gap-4 rounded-xl border border-white/12 bg-[#0B3049]/85 px-4 py-3 shadow-lg backdrop-blur md:block md:px-6 md:py-5">
@@ -1060,8 +928,8 @@ function Marcador({
             <Rodillo valor={valor} className="text-[34px] sm:text-[42px] md:text-[52px]" />
             <span className="text-lg font-bold text-[#22ABE2] md:text-2xl">toneladas</span>
           </div>
-          <p className="mt-1.5 text-xs text-[#6B93AA] md:mt-3 md:text-sm" aria-live="polite">
-            {corte}
+          <p className="mt-1.5 text-xs text-[#6B93AA] md:mt-3 md:text-sm">
+            Total del Valle, hasta ahora
           </p>
         </div>
         <div className="flex shrink-0 items-baseline gap-2 border-l border-white/12 pl-4 md:mt-3 md:border-l-0 md:border-t md:pl-0 md:pt-3">
@@ -1130,9 +998,6 @@ function Digito({ digito }: { digito: number }) {
 }
 
 function PanelControles({
-  lente,
-  setLente,
-  hayFecha,
   zona,
   setZona,
   zonas,
@@ -1140,9 +1005,6 @@ function PanelControles({
   setRutas,
   enLinea = false,
 }: {
-  lente: Lente;
-  setLente: (l: Lente) => void;
-  hayFecha: boolean;
   zona: FiltroZona;
   setZona: (z: FiltroZona) => void;
   zonas: Zona[];
@@ -1158,26 +1020,6 @@ function PanelControles({
           : "absolute bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 max-h-[52dvh] overflow-y-auto"
       }`}
     >
-      <div className="mt-2 grid grid-cols-2 gap-1 rounded-md bg-background/70 p-1">
-        <Boton activo={lente === "acumulado"} onClick={() => setLente("acumulado")}>
-          Todo lo entregado
-        </Boton>
-        <Boton
-          activo={lente === "jornada"}
-          onClick={() => setLente("jornada")}
-          deshabilitado={!hayFecha}
-          titulo={!hayFecha ? "Elige un día en la línea de tiempo" : undefined}
-        >
-          Solo ese día
-        </Boton>
-      </div>
-
-      {!hayFecha && lente === "acumulado" && (
-        <p className="mt-2 text-sm leading-5 text-muted-foreground">
-          Mueva la línea de tiempo para ver cómo se entregaron las ayudas día por día.
-        </p>
-      )}
-
       <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por zona">
         {(["todas", ...zonas] as FiltroZona[]).map((z) => (
           <Boton key={z} activo={zona === z} onClick={() => setZona(z)}>
@@ -1236,19 +1078,16 @@ function Boton({
 /** El detalle de un municipio: lo que recibió, qué, y cuándo. */
 function DetalleMunicipio({
   municipio: m,
-  fecha,
-  puntos,
+  esPunto,
   esCali,
 }: {
   municipio: Municipio;
-  fecha: string | null;
-  puntos: { nombre: string; toneladas: number }[];
+  esPunto: boolean;
   esCali: boolean;
 }) {
   // Las categorías en 0 no dicen nada: se omiten.
   const categorias = m.categorias.filter((c) => c.toneladas > 0);
   const maxCat = Math.max(1, ...categorias.map((c) => c.toneladas));
-  const dias = m.dias ?? [];
   return (
     <div className="space-y-5 px-4 pb-6 pt-3 text-foreground">
       <div>
@@ -1269,7 +1108,7 @@ function DetalleMunicipio({
         </section>
       )}
 
-      {puntos.length > 0 && (
+      {esPunto && (
         <section
           className="rounded-lg border-l-[3px] bg-white/[0.06] px-3.5 py-3"
           style={{ borderLeftColor: COLOR_PUNTO }}
@@ -1277,11 +1116,6 @@ function DetalleMunicipio({
           <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#F29A55]">
             Punto de distribución
           </h4>
-          <p className="mt-1.5 text-sm leading-6 text-[#EAF7FC]">
-            {toneladas(puntos.reduce((a, p) => a + p.toneladas, 0))} aproximadas llegaron además a
-            este punto para repartirse desde aquí. No están sumadas a las {toneladas(m.toneladas)}{" "}
-            del municipio.
-          </p>
         </section>
       )}
 
@@ -1322,30 +1156,6 @@ function DetalleMunicipio({
               <li key={p.nombre} className="flex justify-between gap-3">
                 <span className="truncate">{p.nombre}</span>
                 <b className="shrink-0 tabular-nums">{toneladas(p.toneladas)}</b>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {dias.length > 0 && (
-        <section>
-          <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#22ABE2]">
-            Día por día
-          </h4>
-          <ul className="mt-2 divide-y divide-white/10 text-sm">
-            {dias.map((d) => (
-              <li
-                key={d.fecha}
-                className={`flex items-baseline justify-between gap-3 py-1.5 ${d.fecha === fecha ? "text-[#FFD400]" : ""}`}
-              >
-                <span>
-                  <b className="tabular-nums">{diaMes(d.fecha)}</b>
-                  {d.productos.length > 0 && (
-                    <span className="block text-xs text-[#A8CFE2]">{d.productos.join(" · ")}</span>
-                  )}
-                </span>
-                <b className="shrink-0 tabular-nums">{toneladas(d.toneladas)}</b>
               </li>
             ))}
           </ul>
@@ -1412,8 +1222,8 @@ function ComoLeer({ onCerrar }: { onCerrar: () => void }) {
           </li>
         </ul>
         <p className="mt-3 text-base leading-7">
-          Con la línea de tiempo, cada día los municipios que reciben ayuda se marcan con un borde
-          blanco y salen líneas desde Cali. Muestran hacia dónde fue la ayuda, no la ruta exacta.
+          De Cali sale una línea hacia cada municipio, con el total de toneladas aproximadas que ha
+          recibido hasta ahora. Muestran hacia dónde fue la ayuda, no la ruta exacta.
         </p>
         <p className="mt-3 border-t border-[#123E5C]/15 pt-3 text-base leading-7">
           Toque un municipio para conocer qué recibió.

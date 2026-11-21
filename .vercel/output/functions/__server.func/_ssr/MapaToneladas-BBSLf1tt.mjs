@@ -2,8 +2,8 @@ import { r as __toESM } from "../_runtime.mjs";
 import { a as performance_default } from "../_libs/h3+rou3+srvx+unenv.mjs";
 import { a as require_react, i as require_jsx_runtime } from "../_libs/react+tanstack__react-query.mjs";
 import { o as RotateCcw, t as X, y as CircleQuestionMark } from "../_libs/lucide-react.mjs";
-import { a as toneladas, i as diaMes, n as colorDeGrupo, o as useMunicipios, r as sameMunicipality, s as useResumen } from "./routes-COtlNXNo.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/MapaToneladas-qgawC9HM.js
+import { i as useMunicipios, n as colorDeGrupo, r as toneladas } from "./routes-BnHjpdTT.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/MapaToneladas-BBSLf1tt.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 /**
@@ -33901,28 +33901,6 @@ function buildPulseGradient(loopT, dimColor, brightColor, bandWidth) {
 	]);
 }
 /**
-* Ventana de una jornada: lo que la ola de arcos de un día tiene para
-* salir y llegar completa.
-*
-* Ya no hay reproducción automática (ver Timeline.tsx), así que esto no
-* dispara nada por sí solo, sigue siendo el presupuesto del que se
-* deriva la cascada, y es lo que tarda una jornada en resolverse
-* visualmente cuando alguien toca "siguiente".
-*/
-var TIMELINE_STEP_MS = 1800;
-/**
-* Techo de una reproducción completa, como red de seguridad. Con las 13
-* fechas del dataset real no hace nada. Si algún día llegan muchas más,
-* comprime el paso para que la reproducción no dure diez minutos.
-*/
-var TIMELINE_MAX_PLAYBACK_MS = 15e4;
-/** Paso real entre jornadas según cuántas fechas haya. */
-function computeTimelineStepMs(dateCount) {
-	if (dateCount <= 1) return TIMELINE_STEP_MS;
-	const comprimido = TIMELINE_MAX_PLAYBACK_MS / (dateCount - 1);
-	return Math.min(TIMELINE_STEP_MS, Math.max(450, comprimido));
-}
-/**
 * arcAnimationEngine.ts
 * -----------------------------------------------------------------------
 * Máquina de estados de la animación de arcos, sin ninguna dependencia de
@@ -34298,227 +34276,31 @@ function MobileSheet({ title, subtitle, onBack, onClose, children, transitionKey
 	})] });
 }
 /**
-* Timeline.tsx
-* -----------------------------------------------------------------------
-* Control de jornadas del mapa. Componente de presentación puro: recibe
-* las fechas disponibles y la actual, y avisa hacia arriba qué pasó.
-*
-* La reproducción NUNCA arranca sola. El mapa carga con las rutas ya
-* dibujadas y solo se anima si la persona toca reproducir.
-*
-* El paso entre jornadas sale de animationTiming.ts, el mismo módulo del
-* que sale el presupuesto de la cascada de arcos. Una jornada dura lo
-* que tarda su último arco en salir y llegar, así que las líneas siempre
-* alcanzan a completarse antes de que cambie el día.
-*
-* Seek contra advance, la distinción que ya vive en viewState.ts:
-*   · Reproducir o avanzar un día llama a onAdvance, que anima.
-*   · Arrastrar varios días llama a onSeek, que salta sin animar.
-*     Animar un salto de seis días se lee como un error visual.
-*
-* El efecto del intervalo depende solo de [playing]. Eso deja la función
-* del tick con las props del momento en que arrancó, así que dates y
-* currentDate se leen desde refs que se actualizan en cada render. Sin
-* eso, cada tick recalcula el siguiente de la misma fecha inicial y la
-* reproducción avanza una vez y se traba.
-*
-* DOS FILAS EN CELULAR
-*
-* En una sola línea no cabía: el botón, un deslizador de 176 px, la
-* fecha de 96 y "Ver todo" suman más de 450 px, y un teléfono común
-* tiene 390 de ancho. El control se salía por la derecha y "Ver todo"
-* quedaba cortado a la mitad, o sea que la única forma de volver al
-* total quedaba fuera de la pantalla.
-*
-* En celular la fecha y "Ver todo" suben a su propia línea, y el
-* deslizador se queda con todo el ancho de la de abajo. No es solo que
-* quepa: el deslizador es el gesto principal de este control, y con 176
-* px cada día medía nueve píxeles. Con el ancho completo mide el doble.
-*
-* En escritorio nada cambia: sigue siendo una píldora de una línea.
-*
-* LA FECHA SE ESCRIBE, NO SE CODIFICA
-*
-* Decía "2026-08-16". Es una fecha ISO, que es un formato para
-* máquinas: quien lee un mapa de ayudas no tiene por qué descifrar el
-* orden de los campos ni traducir el 08. Ahora dice "16 de agosto", con
-* el mes leído del dato y no escrito a mano, que es el error que ya
-* apareció en tres sitios de este proyecto.
-* -----------------------------------------------------------------------
-*/
-function Timeline({ dates, currentDate, onSeek, onAdvance, onActivate, onExit }) {
-	const [playing, setPlaying] = (0, import_react.useState)(false);
-	const intervalRef = (0, import_react.useRef)(null);
-	const datesRef = (0, import_react.useRef)(dates);
-	datesRef.current = dates;
-	const currentDateRef = (0, import_react.useRef)(currentDate);
-	currentDateRef.current = currentDate;
-	const onAdvanceRef = (0, import_react.useRef)(onAdvance);
-	onAdvanceRef.current = onAdvance;
-	const currentIndex = currentDate ? dates.indexOf(currentDate) : -1;
-	const activo = currentIndex >= 0;
-	const alFinal = activo && currentIndex === dates.length - 1;
-	(0, import_react.useEffect)(() => {
-		if (currentDate === null) setPlaying(false);
-	}, [currentDate]);
-	(0, import_react.useEffect)(() => {
-		if (!playing) {
-			if (intervalRef.current !== null) clearInterval(intervalRef.current);
-			intervalRef.current = null;
-			return;
-		}
-		const stepMs = computeTimelineStepMs(datesRef.current.length);
-		intervalRef.current = setInterval(() => {
-			const freshDates = datesRef.current;
-			const freshCurrent = currentDateRef.current;
-			const next = freshDates[(freshCurrent ? freshDates.indexOf(freshCurrent) : -1) + 1];
-			if (next === void 0) {
-				setPlaying(false);
-				return;
-			}
-			onAdvanceRef.current(next);
-		}, stepMs);
-		return () => {
-			if (intervalRef.current !== null) clearInterval(intervalRef.current);
-		};
-	}, [playing]);
-	const alternarReproduccion = () => {
-		if (!activo && dates.length > 0) {
-			const primera = dates[0];
-			if (primera !== void 0) onActivate(primera);
-		} else if (alFinal) {
-			const primera = dates[0];
-			if (primera !== void 0) onActivate(primera);
-		}
-		setPlaying((v) => !v);
-	};
-	const handleScrub = (event) => {
-		setPlaying(false);
-		const index = Number(event.target.value);
-		const date = dates[index];
-		if (date === void 0) return;
-		if (!activo) onActivate(date);
-		else if (index === currentIndex + 1) onAdvance(date);
-		else onSeek(date);
-	};
-	if (dates.length === 0) return null;
-	const etiqueta = currentDate ? diaMes(currentDate) : "Todo el período";
-	const botonVerTodo = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-		type: "button",
-		onClick: () => {
-			setPlaying(false);
-			onExit();
-		},
-		className: "min-h-11 shrink-0 rounded-lg px-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground md:ml-1 md:min-h-0 md:px-0",
-		children: "Ver todo"
-	});
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "pointer-events-auto w-full max-w-[28rem] rounded-2xl border border-border bg-surface/95 px-3 py-2 shadow-sm backdrop-blur md:w-auto md:max-w-none md:rounded-full md:px-4 md:py-2.5",
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "flex items-center justify-between gap-3 md:hidden",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-				className: "min-w-0 truncate text-sm font-semibold tabular-nums text-foreground",
-				"aria-live": "polite",
-				children: etiqueta
-			}), activo && botonVerTodo]
-		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "flex items-center gap-3",
-			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					type: "button",
-					onClick: alternarReproduccion,
-					"aria-label": playing ? "Pausar" : "Reproducir día por día",
-					className: "flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition hover:opacity-90 md:size-10",
-					children: playing ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
-						width: "14",
-						height: "14",
-						viewBox: "0 0 24 24",
-						fill: "currentColor",
-						"aria-hidden": true,
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
-							x: "5",
-							y: "4",
-							width: "5",
-							height: "16",
-							rx: "1"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
-							x: "14",
-							y: "4",
-							width: "5",
-							height: "16",
-							rx: "1"
-						})]
-					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
-						width: "14",
-						height: "14",
-						viewBox: "0 0 24 24",
-						fill: "currentColor",
-						"aria-hidden": true,
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M6 4l14 8-14 8V4z" })
-					})
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-					type: "range",
-					min: 0,
-					max: dates.length - 1,
-					step: 1,
-					value: currentIndex >= 0 ? currentIndex : 0,
-					onChange: handleScrub,
-					"aria-label": "Día de la operación",
-					"aria-valuetext": etiqueta,
-					className: "h-11 w-full min-w-0 flex-1 cursor-pointer accent-foreground md:h-1.5 md:w-72 md:flex-none"
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-					className: "hidden min-w-[7rem] shrink-0 text-center text-sm font-semibold tabular-nums text-foreground md:inline",
-					"aria-live": "polite",
-					children: etiqueta
-				}),
-				activo && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-					className: "hidden md:inline",
-					children: botonVerTodo
-				})
-			]
-		})]
-	});
-}
-/**
 * MapaToneladas.tsx — "Mapa de Ayudas"
 * -----------------------------------------------------------------------
-* Los 42 municipios del Valle, pintados según las toneladas aproximadas
-* que recibieron, con la línea de tiempo del mapa de siempre: se mueve el
-* deslizador (o se reproduce, día por día) y cada municipio se enciende
-* cuando le llega ayuda.
+* Los 42 municipios del Valle, pintados según las toneladas aproximadas que
+* han recibido hasta ahora. Es un mapa QUIETO y sencillo:
 *
-* LA IDENTIDAD ES LA DEL MAPA ORIGINAL
+*   · Un punto azul: el centro de acopio de la Gobernación, en Cali. De él sale
+*     una línea a cada municipio, y cada municipio dice su total de toneladas.
+*   · Dos puntos naranja: los otros centros de distribución (Cartago y
+*     Buenaventura).
+*   · Al tocar un municipio, el detalle de lo que recibió.
 *
-* Mismo tema oscuro (`theme-ayudas`), mismas píldoras arriba, mismo
-* marcador de «Ayuda entregada» con sus dígitos rodantes, mismo panel de
-* filtros, misma línea de tiempo, mismo «¿Cómo leer este mapa?» y la misma
-* rampa de azules, de menos a más volumen. Cambia el dato, no el diseño.
+* NO HAY LÍNEA DE TIEMPO NI DÍAS. El DADI no maneja los despachos por día ni por
+* número: lo que se conoce es el total de toneladas que le llegó a cada
+* municipio. Por eso el mapa no cuenta despachos ni los reproduce día por día.
 *
-* QUÉ SE PUEDE MOSTRAR CON EL DATO NUEVO, Y QUÉ NO
+* LAS LÍNEAS son un trazo esquemático desde Cali, no la ruta de cada entrega: el
+* consolidado no dice de dónde salió cada despacho.
 *
-* El consolidado trae fecha, destino y peso de cada despacho, así que todo
-* lo que depende del TIEMPO y del PESO está: línea de tiempo por día,
-* acumulado, «solo ese día», pulsos de llegada y el detalle por municipio.
-* No trae el ORIGEN de cada despacho. Por eso las líneas animadas NO dicen
-* «este despacho salió de aquí»: son un trazo ESQUEMÁTICO desde el centro de
-* acopio de Cali (el de la Gobernación) hasta cada municipio que recibe
-* ayuda, para ver cómo se va extendiendo la entrega. La leyenda y el
-* «¿Cómo leer este mapa?» lo dicen. Si algún día el Excel registra el punto
-* de salida de cada despacho, el origen de cada arco sale de ahí.
-*
-* LA ESCALA
-*
-* Seis tonos por cuantiles de lo que recibieron los municipios, calculados
-* sobre TODO el período (no sobre el día): así un municipio no cambia de
-* color porque otro dejó de recibir. Un municipio sin despachos en la
-* ventana que se mira va en gris, distinto del tono más claro: «no hay
+* LA ESCALA: seis tonos por cuantiles de lo que recibieron los municipios. Un
+* municipio sin registro va en gris, distinto del tono más claro: «no hay
 * registro» no es «poco».
 *
-* ACCESIBLE: un mapa no se opera con teclado ni lo lee un lector de
-* pantalla. Las mismas cifras están, municipio por municipio, en
-* «¿Cuánta ayuda recibió cada municipio?», y el mapa lo indica.
+* ACCESIBLE: un mapa no se opera con teclado ni lo lee un lector de pantalla.
+* Las mismas cifras están, municipio por municipio, en «¿Cuánta ayuda recibió
+* cada municipio?», y el mapa lo indica.
 * -----------------------------------------------------------------------
 */
 dm(maplibre_gl_worker_default);
@@ -34559,9 +34341,10 @@ var FUERA_DEL_FILTRO = "#102332";
 var SELECCIONADO = "#FFD400";
 /** El centro de acopio de la Gobernación, desde donde parten las líneas. */
 var DANE_CALI = "76001";
+var DANES_PUNTOS = /* @__PURE__ */ new Set(["76147", "76109"]);
 var COLOR_ORIGEN = "#2f6fed";
 var COLOR_PUNTO = "#E2690E";
-var COLOR_ARCO_TENUE = "rgba(232,236,243,0.22)";
+var COLOR_ARCO_TENUE = "rgba(232,236,243,0.45)";
 var COLOR_ARCO_PULSO = "#e8ecf3";
 /** Grosor de la línea según las toneladas que lleva: crece despacio. */
 var anchoDeLinea = (t) => 1.4 + Math.sqrt(Math.max(0, t)) * .75;
@@ -34623,7 +34406,7 @@ function MapaToneladas() {
 }
 function Mapa({ municipios }) {
 	const isMobile = useIsMobile();
-	const intro = useFirstVisit("mapa-ayudas-intro-v2");
+	const intro = useFirstVisit("mapa-ayudas-intro-v3");
 	const [ayuda, setAyuda] = (0, import_react.useState)(false);
 	const contenedor = (0, import_react.useRef)(null);
 	const mapaRef = (0, import_react.useRef)(null);
@@ -34636,18 +34419,13 @@ function Mapa({ municipios }) {
 	const vistaLibre = (0, import_react.useRef)(false);
 	const crecenVacio = (0, import_react.useRef)(true);
 	const pulsosVacio = (0, import_react.useRef)(true);
-	const [fecha, setFecha] = (0, import_react.useState)(null);
-	const [lente, setLente] = (0, import_react.useState)("acumulado");
+	const fecha = null;
+	const lente = "acumulado";
 	const [zona, setZona] = (0, import_react.useState)("todas");
 	const [seleccion, setSeleccion] = (0, import_react.useState)(null);
 	const [rutas, setRutas] = (0, import_react.useState)("auto");
 	const [filtrosAbiertos, setFiltrosAbiertos] = (0, import_react.useState)(false);
 	const [vistaToken, setVistaToken] = (0, import_react.useState)(0);
-	const fechas = (0, import_react.useMemo)(() => {
-		const s = /* @__PURE__ */ new Set();
-		for (const m of municipios) for (const d of m.dias ?? []) s.add(d.fecha);
-		return [...s].sort();
-	}, [municipios]);
 	const porDane = (0, import_react.useMemo)(() => new Map(municipios.map((m) => [m.codigoDane, m])), [municipios]);
 	const cortes = (0, import_react.useMemo)(() => {
 		const totales = municipios.map((m) => m.toneladas);
@@ -34681,54 +34459,27 @@ function Mapa({ municipios }) {
 	]);
 	const zonas = (0, import_react.useMemo)(() => [...new Set(municipios.map((m) => m.zona))].sort((a, b) => a.localeCompare(b, "es")), [municipios]);
 	const elegido = seleccion ? porDane.get(seleccion) ?? null : null;
-	const { data: resumenApi } = useResumen();
-	const puntosPorDane = (0, import_react.useMemo)(() => {
-		const out = /* @__PURE__ */ new Map();
-		if (!resumenApi || !resumenApi.disponible) return out;
-		for (const d of resumenApi.calidad.traslados.destinos) {
-			const prefijo = d.nombre.split(/\s[–-]\s/)[0] ?? "";
-			const m = municipios.find((x) => sameMunicipality(x.nombre, prefijo));
-			if (!m) continue;
-			const lugar = d.nombre.slice(prefijo.length).replace(/^\s[–-]\s/, "").trim();
-			out.set(m.codigoDane, [...out.get(m.codigoDane) ?? [], {
-				nombre: lugar || d.nombre,
-				toneladas: d.toneladas
-			}]);
-		}
-		return out;
-	}, [resumenApi, municipios]);
+	const puntosPorDane = (0, import_react.useMemo)(() => new Set(municipios.filter((m) => DANES_PUNTOS.has(m.codigoDane)).map((m) => m.codigoDane)), [municipios]);
 	const origen = (0, import_react.useMemo)(() => {
 		const cali = porDane.get(DANE_CALI);
 		return cali ? [cali.longitud, cali.latitud] : null;
 	}, [porDane]);
 	/**
-	* Las líneas del momento, con una regla única:
-	*
-	*   · con la línea de tiempo en el día X: una línea desde Cali a cada municipio
-	*     que recibió ayuda ESE día, con el peso de ese día. Las de los días
-	*     anteriores no se dibujan: el color del municipio ya guarda lo acumulado;
-	*     la línea cuenta lo que pasa hoy.
-	*   · sin línea de tiempo y con un municipio elegido: su línea, con su total.
-	*   · sin ninguna de las dos: ninguna (un mapa quieto con todas las líneas satura).
-	*
-	* La clave lleva el día: dos días seguidos al mismo municipio son dos líneas
-	* distintas, y por eso la segunda vuelve a animarse.
+	* Una línea desde Cali a cada municipio que ha recibido ayuda, con su total.
+	* Quietas: no hay línea de tiempo, así que no hay nada que animar.
 	*/
 	const arcosVivos = (0, import_react.useMemo)(() => {
 		if (!origen || rutas === "ninguna") return [];
-		if (!seleccion && fecha === null) return [];
-		return municipios.filter((m) => m.codigoDane !== DANE_CALI && enZona(m)).filter((m) => !seleccion || m.codigoDane === seleccion).map((m) => ({
+		return municipios.filter((m) => m.codigoDane !== DANE_CALI && enZona(m) && m.toneladas > 0).map((m) => ({
 			m,
-			clave: `CALI::${m.codigoDane}::${fecha ?? "total"}`,
-			peso: fecha === null ? m.toneladas : valorEn(m, "jornada", fecha)
-		})).filter((x) => x.peso > 0);
+			clave: `CALI::${m.codigoDane}::total`,
+			peso: m.toneladas
+		}));
 	}, [
 		municipios,
 		origen,
 		rutas,
-		enZona,
-		seleccion,
-		fecha
+		enZona
 	]);
 	arcosVivos.length;
 	const limites = (0, import_react.useMemo)(() => {
@@ -35010,7 +34761,7 @@ function Mapa({ municipios }) {
 					dane,
 					valor: valor > 0 ? valor : -1,
 					estado: dane === seleccion ? 2 : filtrado ? 1 : 0,
-					hoy: fecha !== null && m && !filtrado && valorEn(m, "jornada", fecha) > 0 ? 1 : 0
+					hoy: 0
 				}
 			};
 		});
@@ -35100,7 +34851,7 @@ function Mapa({ municipios }) {
 		if (!map || !cargado.current) return;
 		map.getSource("puntos")?.setData({
 			type: "FeatureCollection",
-			features: municipios.filter((m) => puntosPorDane.has(m.codigoDane)).map((m) => ({
+			features: municipios.filter((m) => DANES_PUNTOS.has(m.codigoDane)).map((m) => ({
 				type: "Feature",
 				properties: {},
 				geometry: {
@@ -35109,11 +34860,7 @@ function Mapa({ municipios }) {
 				}
 			}))
 		});
-	}, [
-		municipios,
-		puntosPorDane,
-		vistaToken
-	]);
+	}, [municipios, vistaToken]);
 	(0, import_react.useEffect)(() => {
 		if (!origen) return;
 		const ahora = performance_default.now();
@@ -35129,22 +34876,9 @@ function Mapa({ municipios }) {
 		} else motor.current.snapTo(claves, pesos, ahora);
 		cambio.current = "snap";
 	}, [arcosVivos, origen]);
-	const lanzarPulsos = (0, import_react.useCallback)((dia) => {
-		const ahora = performance_default.now();
-		for (const m of municipios) {
-			if (!enZona(m)) continue;
-			if (!(m.dias ?? []).some((d) => d.fecha === dia)) continue;
-			if (!(rutas === "auto" && m.codigoDane !== DANE_CALI && (!seleccion || m.codigoDane === seleccion))) pulsos.current.spawn(m.codigoDane, ahora);
-		}
-	}, [
-		municipios,
-		enZona,
-		rutas,
-		seleccion
-	]);
 	(0, import_react.useEffect)(() => {
 		let raf = 0;
-		const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const quieto = true;
 		/** Traduce un cuadro del motor a las capas de MapLibre. */
 		const dibujarArcos = (map, ahora, sinMovimiento) => {
 			const cuadro = motor.current.tick(ahora);
@@ -35202,7 +34936,7 @@ function Mapa({ municipios }) {
 			const src = map?.getSource("pulsos");
 			if (map && src && cargado.current) {
 				const ahora = performance_default.now();
-				const cuadros = quieto ? [] : pulsos.current.tick(ahora);
+				const cuadros = [];
 				dibujarArcos(map, ahora, quieto);
 				if (cuadros.length > 0 || !pulsosVacio.current) src.setData({
 					type: "FeatureCollection",
@@ -35229,28 +34963,7 @@ function Mapa({ municipios }) {
 		raf = requestAnimationFrame(pasos);
 		return () => cancelAnimationFrame(raf);
 	}, [porDane]);
-	const activar = (primera) => {
-		cambio.current = "advance";
-		setFecha(primera);
-		pulsos.current.clear();
-		lanzarPulsos(primera);
-	};
-	const buscar = (d) => {
-		setFecha(d);
-		pulsos.current.clear();
-	};
-	const avanzar = (d) => {
-		cambio.current = "advance";
-		setFecha(d);
-		lanzarPulsos(d);
-	};
-	const salir = () => {
-		setFecha(null);
-		setLente("acumulado");
-		pulsos.current.clear();
-	};
 	const reiniciar = () => {
-		salir();
 		setRutas("auto");
 		setZona("todas");
 		setSeleccion(null);
@@ -35271,7 +34984,6 @@ function Mapa({ municipios }) {
 			essential: false
 		});
 	}, [elegido]);
-	const corte = fecha === null ? "Total del Valle" : lente === "jornada" ? `Solo el ${diaMes(fecha)}` : `Hasta el ${diaMes(fecha)}`;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "theme-ayudas relative h-full min-h-[26rem] w-full overflow-hidden bg-background",
 		children: [
@@ -35291,13 +35003,9 @@ function Mapa({ municipios }) {
 			}),
 			!elegido && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Marcador, {
 				toneladas: resumen.toneladas,
-				municipios: resumen.municipios,
-				corte
+				municipios: resumen.municipios
 			}),
 			!isMobile && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PanelControles, {
-				lente,
-				setLente,
-				hayFecha: fecha !== null,
 				zona,
 				setZona,
 				zonas,
@@ -35314,9 +35022,6 @@ function Mapa({ municipios }) {
 				className: "pointer-events-auto absolute inset-x-3 bottom-[11.75rem] z-10 max-h-[45dvh] overflow-y-auto",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PanelControles, {
 					enLinea: true,
-					lente,
-					setLente,
-					hayFecha: fecha !== null,
 					zona,
 					setZona,
 					zonas,
@@ -35332,20 +35037,8 @@ function Mapa({ municipios }) {
 				transitionKey: elegido.codigoDane,
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DetalleMunicipio, {
 					municipio: elegido,
-					fecha,
-					puntos: puntosPorDane.get(elegido.codigoDane) ?? [],
+					esPunto: puntosPorDane.has(elegido.codigoDane),
 					esCali: elegido.codigoDane === DANE_CALI
-				})
-			}),
-			!(isMobile && elegido) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center px-3 [&>*]:w-full md:[&>*]:w-auto",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Timeline, {
-					dates: fechas,
-					currentDate: fecha,
-					onActivate: activar,
-					onSeek: buscar,
-					onAdvance: avanzar,
-					onExit: salir
 				})
 			}),
 			(intro.show || ayuda) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ComoLeer, { onCerrar: () => {
@@ -35429,7 +35122,7 @@ function BarraSuperior({ seleccion, onReiniciar, onTodo, origenVisible, conPunto
 	});
 }
 /** El marcador de «Ayuda entregada», con dígitos que ruedan al cambiar. */
-function Marcador({ toneladas: valor, municipios, corte }) {
+function Marcador({ toneladas: valor, municipios }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 		className: "pointer-events-none absolute inset-x-3 top-[calc(4.5rem+env(safe-area-inset-top))] z-10 select-none md:inset-x-auto md:right-4 md:top-[calc(1rem+env(safe-area-inset-top))] md:w-[19rem]",
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -35453,8 +35146,7 @@ function Marcador({ toneladas: valor, municipios, corte }) {
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "mt-1.5 text-xs text-[#6B93AA] md:mt-3 md:text-sm",
-						"aria-live": "polite",
-						children: corte
+						children: "Total del Valle, hasta ahora"
 					})
 				]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -35514,53 +35206,32 @@ function Digito({ digito }) {
 		})
 	});
 }
-function PanelControles({ lente, setLente, hayFecha, zona, setZona, zonas, rutas, setRutas, enLinea = false }) {
+function PanelControles({ zona, setZona, zonas, rutas, setRutas, enLinea = false }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("aside", {
 		className: `pointer-events-auto z-10 w-[20rem] max-w-full rounded-lg border border-border bg-surface/95 p-3 shadow-lg backdrop-blur ${enLinea ? "w-full" : "absolute bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 max-h-[52dvh] overflow-y-auto"}`,
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "mt-2 grid grid-cols-2 gap-1 rounded-md bg-background/70 p-1",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Boton, {
-					activo: lente === "acumulado",
-					onClick: () => setLente("acumulado"),
-					children: "Todo lo entregado"
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Boton, {
-					activo: lente === "jornada",
-					onClick: () => setLente("jornada"),
-					deshabilitado: !hayFecha,
-					titulo: !hayFecha ? "Elige un día en la línea de tiempo" : void 0,
-					children: "Solo ese día"
-				})]
-			}),
-			!hayFecha && lente === "acumulado" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "mt-2 text-sm leading-5 text-muted-foreground",
-				children: "Mueva la línea de tiempo para ver cómo se entregaron las ayudas día por día."
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "mt-2 flex flex-wrap gap-1.5",
-				role: "group",
-				"aria-label": "Filtrar por zona",
-				children: ["todas", ...zonas].map((z) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Boton, {
-					activo: zona === z,
-					onClick: () => setZona(z),
-					children: z === "todas" ? "Todas" : z
-				}, z))
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "mt-2 grid grid-cols-2 gap-1 rounded-md bg-background/70 p-1",
-				role: "group",
-				"aria-label": "Líneas de entrega",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Boton, {
-					activo: rutas === "auto",
-					onClick: () => setRutas("auto"),
-					children: "Mostrar líneas"
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Boton, {
-					activo: rutas === "ninguna",
-					onClick: () => setRutas("ninguna"),
-					children: "Ocultar líneas"
-				})]
-			})
-		]
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			className: "mt-2 flex flex-wrap gap-1.5",
+			role: "group",
+			"aria-label": "Filtrar por zona",
+			children: ["todas", ...zonas].map((z) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Boton, {
+				activo: zona === z,
+				onClick: () => setZona(z),
+				children: z === "todas" ? "Todas" : z
+			}, z))
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "mt-2 grid grid-cols-2 gap-1 rounded-md bg-background/70 p-1",
+			role: "group",
+			"aria-label": "Líneas de entrega",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Boton, {
+				activo: rutas === "auto",
+				onClick: () => setRutas("auto"),
+				children: "Mostrar líneas"
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Boton, {
+				activo: rutas === "ninguna",
+				onClick: () => setRutas("ninguna"),
+				children: "Ocultar líneas"
+			})]
+		})]
 	});
 }
 function Boton({ activo, onClick, children, deshabilitado = false, titulo }) {
@@ -35575,10 +35246,9 @@ function Boton({ activo, onClick, children, deshabilitado = false, titulo }) {
 	});
 }
 /** El detalle de un municipio: lo que recibió, qué, y cuándo. */
-function DetalleMunicipio({ municipio: m, fecha, puntos, esCali }) {
+function DetalleMunicipio({ municipio: m, esPunto, esCali }) {
 	const categorias = m.categorias.filter((c) => c.toneladas > 0);
 	const maxCat = Math.max(1, ...categorias.map((c) => c.toneladas));
-	const dias = m.dias ?? [];
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "space-y-5 px-4 pb-6 pt-3 text-foreground",
 		children: [
@@ -35597,22 +35267,13 @@ function DetalleMunicipio({ municipio: m, fecha, puntos, esCali }) {
 					children: "Centro de acopio y punto de distribución"
 				})
 			}),
-			puntos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+			esPunto && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", {
 				className: "rounded-lg border-l-[3px] bg-white/[0.06] px-3.5 py-3",
 				style: { borderLeftColor: COLOR_PUNTO },
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
 					className: "text-xs font-bold uppercase tracking-[0.14em] text-[#F29A55]",
 					children: "Punto de distribución"
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-					className: "mt-1.5 text-sm leading-6 text-[#EAF7FC]",
-					children: [
-						toneladas(puntos.reduce((a, p) => a + p.toneladas, 0)),
-						" aproximadas llegaron además a este punto para repartirse desde aquí. No están sumadas a las ",
-						toneladas(m.toneladas),
-						" ",
-						"del municipio."
-					]
-				})]
+				})
 			}),
 			categorias.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
 				className: "text-xs font-bold uppercase tracking-[0.14em] text-[#22ABE2]",
@@ -35654,25 +35315,6 @@ function DetalleMunicipio({ municipio: m, fecha, puntos, esCali }) {
 						children: toneladas(p.toneladas)
 					})]
 				}, p.nombre))
-			})] }),
-			dias.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
-				className: "text-xs font-bold uppercase tracking-[0.14em] text-[#22ABE2]",
-				children: "Día por día"
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
-				className: "mt-2 divide-y divide-white/10 text-sm",
-				children: dias.map((d) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
-					className: `flex items-baseline justify-between gap-3 py-1.5 ${d.fecha === fecha ? "text-[#FFD400]" : ""}`,
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", {
-						className: "tabular-nums",
-						children: diaMes(d.fecha)
-					}), d.productos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						className: "block text-xs text-[#A8CFE2]",
-						children: d.productos.join(" · ")
-					})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", {
-						className: "shrink-0 tabular-nums",
-						children: toneladas(d.toneladas)
-					})]
-				}, d.fecha))
 			})] })
 		]
 	});
@@ -35743,7 +35385,7 @@ function ComoLeer({ onCerrar }) {
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "mt-3 text-base leading-7",
-					children: "Con la línea de tiempo, cada día los municipios que reciben ayuda se marcan con un borde blanco y salen líneas desde Cali. Muestran hacia dónde fue la ayuda, no la ruta exacta."
+					children: "De Cali sale una línea hacia cada municipio, con el total de toneladas aproximadas que ha recibido hasta ahora. Muestran hacia dónde fue la ayuda, no la ruta exacta."
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "mt-3 border-t border-[#123E5C]/15 pt-3 text-base leading-7",
