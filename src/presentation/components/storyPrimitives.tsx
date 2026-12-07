@@ -69,6 +69,8 @@ interface BandaProps {
   className?: string;
   /** La primera banda de una sección: deja sitio al botón del menú en el celular. */
   primera?: boolean;
+  /** Bandas más compactas para secciones con filtros y listas. */
+  compact?: boolean;
 }
 
 /**
@@ -79,12 +81,12 @@ interface BandaProps {
  * dentro de la sección— la pieza deja de leerse como sistema y parece
  * una tarjeta suelta en medio de la página.
  */
-export function Banda({ tono = "hueso", className = "", primera = false, children }: BandaProps) {
+export function Banda({ tono = "hueso", className = "", primera = false, compact = false, children }: BandaProps) {
   return (
     // `primera`: en el celular el botón del menú flota arriba a la izquierda;
     // la primera banda de una sección deja ese espacio para no taparse con él.
     <div
-      className={`${FONDO[tono]} px-4 py-12 sm:px-6 sm:py-14 md:px-10 ${primera ? "max-md:pt-20" : ""} ${className}`}
+      className={`${FONDO[tono]} px-4 ${compact ? "py-6 sm:py-8" : "py-12 sm:py-14"} sm:px-6 md:px-10 ${primera ? "max-md:pt-20" : ""} ${className}`}
     >
       <div className="mx-auto max-w-6xl">{children}</div>
     </div>

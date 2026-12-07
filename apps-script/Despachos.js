@@ -358,7 +358,12 @@ function desglosarOtras_(otras, lista, sumar) {
     }, extra));
     x.registros += d.registros;
     x.kg += d.kg;
-    x.destinos.push({ nombre: d.nombre, toneladas: toneladas3_(d.kg), registros: d.registros });
+    x.destinos.push({
+      nombre: d.nombre,
+      toneladas: toneladas3_(d.kg),
+      registros: d.registros,
+      grupo: otras[d.nombre].grupo || null,
+    });
   }
 
   lista.forEach(function (d) {

@@ -37,8 +37,8 @@ import type {
 import "maplibre-gl/dist/maplibre-gl.css";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { CircleHelp, RotateCcw, X } from "lucide-react";
-import { useMunicipios } from "@/application/hooks/useTablero";
-import type { Municipio, Zona } from "@/domain/entities";
+import { useMunicipios, useOtras } from "@/application/hooks/useTablero";
+import type { Municipio, OtrasResponse, Zona } from "@/domain/entities";
 import { valleMunicipios } from "@/data/valleMunicipios";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useFirstVisit } from "@/hooks/use-first-visit";
@@ -161,7 +161,9 @@ function valorEn(m: Municipio, lente: Lente, fecha: string | null): number {
 
 export function MapaToneladas() {
   const { data } = useMunicipios();
+  const { data: otrasData } = useOtras();
   const municipios = data && data.disponible ? data.municipios : null;
+  const otras = otrasData && otrasData.disponible ? otrasData : null;
   if (data && !data.disponible) {
     return (
       <div className="theme-ayudas flex h-full items-center justify-center bg-background px-6 text-center text-foreground/80">
@@ -176,10 +178,10 @@ export function MapaToneladas() {
       </div>
     );
   }
-  return <Mapa municipios={municipios} />;
+  return <Mapa municipios={municipios} otras={otras} />;
 }
 
-function Mapa({ municipios }: { municipios: Municipio[] }) {
+function Mapa({ municipios, otras }: { municipios: Municipio[]; otras: OtrasResponse | null }) {
   const isMobile = useIsMobile();
   const intro = useFirstVisit("mapa-ayudas-intro-v3");
   const [ayuda, setAyuda] = useState(false);
@@ -205,11 +207,34 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
   const [zona, setZona] = useState<FiltroZona>("todas");
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [rutas, setRutas] = useState<ModoRutas>("auto");
+  const [mostrarOtras, setMostrarOtras] = useState(false);
+  const [seleccionOtra, setSeleccionOtra] = useState<string | null>(null);
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
   const [vistaToken, setVistaToken] = useState(0);
 
   const porDane = useMemo(() => new Map(municipios.map((m) => [m.codigoDane, m])), [municipios]);
 
+  // La capa usa códigos DANE válidos y coordenadas del catálogo oficial.
+  // Los destinos sin municipio confirmado quedan fuera del mapa.
+  const otrasPorMunicipio = useMemo(() => {
+    return (otras?.porMunicipio ?? []).flatMap((grupo) => {
+      if (!grupo.codigoDane || !grupo.nombre || grupo.toneladas <= 0) return [];
+      const municipio = porDane.get(grupo.codigoDane);
+      if (!municipio) return [];
+      return [{
+        ...grupo,
+        nombre: municipio.nombre,
+        latitud: municipio.latitud,
+        longitud: municipio.longitud,
+        destinos: grupo.destinos.filter((destino) => Boolean(destino.nombre?.trim())),
+      }];
+    });
+  }, [otras, porDane]);
+  const otrasPorDane = useMemo(
+    () => new Map(otrasPorMunicipio.map((grupo) => [grupo.codigoDane, grupo])),
+    [otrasPorMunicipio],
+  );
+  const otroReceptorElegido = seleccionOtra ? (otrasPorDane.get(seleccionOtra) ?? null) : null;
   // Cortes fijos: sobre el período entero, para cada lente.
   const cortes = useMemo(() => {
     const totales = municipios.map((m) => m.toneladas);
@@ -480,11 +505,40 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
         paint: { "text-color": "#FFFFFF", "text-halo-color": "#0F3149", "text-halo-width": 1.6 },
       });
 
+      // Capa opcional e independiente: ubicación de entidades receptoras de
+      // Otras ayudas. No altera el color ni el total de los municipios.
+      map.addSource("otras-receptores", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: "otras-receptores",
+        type: "circle",
+        source: "otras-receptores",
+        layout: { visibility: "none" },
+        paint: {
+          "circle-radius": 9,
+          "circle-color": "#C35E9A",
+          "circle-stroke-color": "#FFFFFF",
+          "circle-stroke-width": 2.5,
+        },
+      });
+
       map.on("mouseenter", "relleno", () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", "relleno", () => (map.getCanvas().style.cursor = ""));
       map.on("click", "relleno", (e) => {
+        if (map.queryRenderedFeatures(e.point, { layers: ["otras-receptores"] }).length > 0) return;
         const dane = String(e.features?.[0]?.properties?.["dane"] ?? "");
+        setSeleccionOtra(null);
         setSeleccion((s) => (s === dane ? null : dane));
+      });
+      map.on("mouseenter", "otras-receptores", () => (map.getCanvas().style.cursor = "pointer"));
+      map.on("mouseleave", "otras-receptores", () => (map.getCanvas().style.cursor = ""));
+      map.on("click", "otras-receptores", (e) => {
+        const dane = String(e.features?.[0]?.properties?.["dane"] ?? "");
+        if (!dane) return;
+        setSeleccion(null);
+        setSeleccionOtra((actual) => (actual === dane ? null : dane));
       });
       cargado.current = true;
       setVistaToken((n) => n + 1); // fuerza el primer pintado
@@ -562,6 +616,26 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
       features: et,
     } as never);
   }, [municipios, porDane, limites, cortes, lente, fecha, zona, seleccion, enZona, vistaToken]);
+
+  // Los puntos de otras ayudas se actualizan aparte de la capa municipal.
+  useEffect(() => {
+    const map = mapaRef.current;
+    if (!map || !cargado.current) return;
+    (map.getSource("otras-receptores") as GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: otrasPorMunicipio.map((grupo) => ({
+        type: "Feature" as const,
+        properties: { dane: grupo.codigoDane, nombre: grupo.nombre },
+        geometry: { type: "Point" as const, coordinates: [grupo.longitud, grupo.latitud] },
+      })),
+    } as never);
+  }, [otrasPorMunicipio, vistaToken]);
+
+  useEffect(() => {
+    const map = mapaRef.current;
+    if (!map || !cargado.current || !map.getLayer("otras-receptores")) return;
+    map.setLayoutProperty("otras-receptores", "visibility", mostrarOtras ? "visible" : "none");
+  }, [mostrarOtras, vistaToken]);
 
   // --- el punto de origen, solo cuando hay líneas ---
   useEffect(() => {
@@ -723,6 +797,8 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
     setRutas("auto");
     setZona("todas");
     setSeleccion(null);
+    setSeleccionOtra(null);
+    setMostrarOtras(false);
     vistaLibre.current = false;
     mapaRef.current?.fitBounds(VALLE, { padding: encuadre(), duration: 600 });
   };
@@ -740,6 +816,18 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
     });
   }, [elegido]);
 
+  useEffect(() => {
+    const map = mapaRef.current;
+    if (!map || !cargado.current || !otroReceptorElegido) return;
+    vistaLibre.current = true;
+    map.flyTo({
+      center: [otroReceptorElegido.longitud, otroReceptorElegido.latitud],
+      zoom: Math.max(map.getZoom(), 8.6),
+      duration: 700,
+      essential: false,
+    });
+  }, [otroReceptorElegido]);
+
   return (
     <div className="theme-ayudas relative h-full min-h-[26rem] w-full overflow-hidden bg-background">
       <div
@@ -753,16 +841,19 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
       />
 
       <BarraSuperior
-        seleccion={elegido?.nombre ?? null}
+        seleccion={otroReceptorElegido?.nombre ?? elegido?.nombre ?? null}
         onReiniciar={reiniciar}
-        onTodo={() => setSeleccion(null)}
+        onTodo={() => { setSeleccion(null); setSeleccionOtra(null); }}
         origenVisible={origen !== null}
         conPuntos={puntosPorDane.size > 0}
+        hayOtras={otrasPorMunicipio.length > 0}
+        mostrarOtras={mostrarOtras}
+        onToggleOtras={() => setMostrarOtras((visible) => !visible)}
         onAyuda={() => setAyuda(true)}
       />
       {/* Con un municipio elegido, el panel ya trae sus cifras: el marcador
           del total se oculta para no taparse con él. */}
-      {!elegido && <Marcador toneladas={resumen.toneladas} municipios={resumen.municipios} />}
+      {!elegido && !otroReceptorElegido && <Marcador toneladas={resumen.toneladas} municipios={resumen.municipios} />}
 
       {!isMobile && (
         <PanelControles
@@ -773,7 +864,7 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
           setRutas={setRutas}
         />
       )}
-      {isMobile && !elegido && (
+      {isMobile && !elegido && !otroReceptorElegido && (
         <>
           <button
             type="button"
@@ -814,6 +905,18 @@ function Mapa({ municipios }: { municipios: Municipio[] }) {
         </ContextualPanel>
       )}
 
+      {otroReceptorElegido && (
+        <ContextualPanel
+          isMobile={isMobile}
+          title={otroReceptorElegido.nombre}
+          subtitle="Ubicación reportada de receptores"
+          onClose={() => setSeleccionOtra(null)}
+          transitionKey={`otras-${otroReceptorElegido.codigoDane}`}
+        >
+          <DetalleOtras grupo={otroReceptorElegido} />
+        </ContextualPanel>
+      )}
+
       {(intro.show || ayuda) && (
         <ComoLeer
           onCerrar={() => {
@@ -834,6 +937,9 @@ function BarraSuperior({
   onTodo,
   origenVisible,
   conPuntos,
+  hayOtras,
+  mostrarOtras,
+  onToggleOtras,
   onAyuda,
 }: {
   seleccion: string | null;
@@ -841,6 +947,9 @@ function BarraSuperior({
   onTodo: () => void;
   origenVisible: boolean;
   conPuntos: boolean;
+  hayOtras: boolean;
+  mostrarOtras: boolean;
+  onToggleOtras: () => void;
   onAyuda: () => void;
 }) {
   return (
@@ -870,6 +979,28 @@ function BarraSuperior({
             </>
           )}
         </nav>
+        <button
+          type="button"
+          onClick={onToggleOtras}
+          aria-pressed={mostrarOtras}
+          aria-label={mostrarOtras ? "Ocultar Otras ayudas en el mapa" : "Mostrar Otras ayudas en el mapa"}
+          className={`pointer-events-auto flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-sm backdrop-blur transition-colors hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7A4C7] md:text-sm ${
+            mostrarOtras
+              ? "border-[#C35E9A] bg-[#C35E9A] text-white"
+              : "border-[#C35E9A] bg-surface/95 text-foreground hover:bg-[#FFF0F6]"
+          }`}
+        >
+          <i aria-hidden className={`block size-2.5 shrink-0 rounded-full ${mostrarOtras ? "bg-white" : "bg-[#C35E9A]"}`} />
+          <span>Otras ayudas</span>
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${mostrarOtras ? "bg-white text-[#743454]" : "bg-[#F7D8E7] text-[#743454]"}`}>
+            {mostrarOtras ? "Ocultar" : "Ver"}
+          </span>
+        </button>
+        {mostrarOtras && !hayOtras && (
+          <p role="status" className="pointer-events-auto max-w-xs rounded-xl border border-border bg-surface/95 px-3 py-2 text-xs leading-5 text-foreground shadow-sm backdrop-blur">
+            No hay receptores con municipio identificado para mostrar.
+          </p>
+        )}
       </div>
       <button
         type="button"
@@ -896,7 +1027,7 @@ function BarraSuperior({
                 className="block size-2.5 shrink-0 rounded-full"
                 style={{ background: COLOR_ORIGEN }}
               />
-              Cali: centro de acopio y punto de distribución
+              Cali: centro de acopio
             </span>
           )}
           {conPuntos && (
@@ -1075,6 +1206,48 @@ function Boton({
   );
 }
 
+function DetalleOtras({
+  grupo,
+}: {
+  grupo: NonNullable<OtrasResponse["porMunicipio"]>[number] & {
+    latitud: number;
+    longitud: number;
+  };
+}) {
+  const destinos = grupo.destinos.filter((destino) => destino.toneladas > 0);
+  return (
+    <div className="space-y-4 px-4 pb-6 pt-3 text-foreground">
+      <div>
+        <b className="block text-4xl font-extrabold leading-none tabular-nums text-white">
+          {toneladas(grupo.toneladas)}
+        </b>
+        <span className="mt-1 block text-sm text-[#A8CFE2]">Otras ayudas reportadas para receptores ubicados aquí</span>
+      </div>
+      <p className="rounded-lg bg-white/[0.06] px-3.5 py-3 text-sm leading-6 text-[#D6EAF4]">
+        La ubicación corresponde al municipio reportado del receptor. No confirma el lugar de distribución y estas toneladas no se suman a las entregas directas del municipio.
+      </p>
+      {destinos.length > 0 && (
+        <section>
+          <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#22ABE2]">
+            Receptores reportados
+          </h4>
+          <ul className="mt-2 space-y-3">
+            {destinos.map((destino) => (
+              <li key={`${destino.nombre}-${destino.grupo ?? ""}`} className="border-b border-white/10 pb-2 last:border-0">
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="min-w-0 truncate">{destino.nombre}</span>
+                  <b className="shrink-0 tabular-nums">{toneladas(destino.toneladas)}</b>
+                </div>
+                {destino.grupo && <span className="mt-1 block text-xs text-[#A8CFE2]">{destino.grupo}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
 /** El detalle de un municipio: lo que recibió, qué, y cuándo. */
 function DetalleMunicipio({
   municipio: m,
@@ -1103,7 +1276,7 @@ function DetalleMunicipio({
           style={{ borderLeftColor: COLOR_ORIGEN }}
         >
           <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#7FA8F5]">
-            Centro de acopio y punto de distribución
+            Centro de acopio
           </h4>
         </section>
       )}
@@ -1211,7 +1384,7 @@ function ComoLeer({ onCerrar }: { onCerrar: () => void }) {
               className="mt-1.5 block size-3 shrink-0 rounded-full"
               style={{ background: COLOR_ORIGEN }}
             />
-            Cali: centro de acopio y punto de distribución
+            Cali: centro de acopio
           </li>
           <li className="flex items-start gap-2">
             <i

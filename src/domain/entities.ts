@@ -167,7 +167,12 @@ export interface OtrasResponse {
     codigoDane: string | null;
     registros: number;
     toneladas: number;
-    destinos: { nombre: string; registros: number; toneladas: number }[];
+    destinos: {
+      nombre: string;
+      registros: number;
+      toneladas: number;
+      grupo?: string | null;
+    }[];
   }[];
   fuente: "DESPACHOS";
   disclaimer: string;
