@@ -361,79 +361,22 @@ function TarjetaDetalle({
 function OtrasAyudas() {
   const { data } = useOtras();
   if (!data || !data.disponible) return null;
-  const porMunicipio = data.porMunicipio ?? [];
-  const porGrupo = data.porGrupo ?? [];
   return (
-    <article className="vc-aparece mt-10 rounded-lg bg-[#123E5C] p-6 sm:p-8">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-10">
-        <div className="min-w-0">
-          <h3 className="vc-titular text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight text-[#FBF8C6]">
-            Otras ayudas humanitarias
-          </h3>
-          <p className="mt-2 max-w-xl text-base leading-7 text-[#CFEAF7]">
-            Ayudas entregadas a entidades y organizaciones. Siguen en esta categoría; aquí también puedes ver dónde están sus receptores.
-          </p>
-        </div>
-        <div className="shrink-0 sm:text-right">
-          <b className="block text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold leading-none tabular-nums text-[#FBF8C6]">
-            {toneladas(data.toneladas)}
-          </b>
-          <span className="mt-1.5 block text-base text-[#C9E4F2]">toneladas aproximadas</span>
-        </div>
+    <article className="vc-aparece mt-10 flex flex-col gap-5 rounded-lg bg-[#123E5C] p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:p-8">
+      <div className="min-w-0">
+        <h3 className="vc-titular text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight text-[#FBF8C6]">
+          Otras ayudas humanitarias
+        </h3>
+        <p className="mt-2 max-w-xl text-base leading-7 text-[#CFEAF7]">
+          Despachos registrados para entidades, organizaciones y otros departamentos. Se muestran aparte de las entregas directas a municipios.
+        </p>
       </div>
-
-      {(porMunicipio.length > 0 || porGrupo.length > 0) && (
-        <div className="mt-7 grid gap-6 border-t border-white/20 pt-6 md:grid-cols-2">
-          {porMunicipio.length > 0 && (
-            <section aria-labelledby="otras-por-municipio">
-              <h4 id="otras-por-municipio" className="text-lg font-bold text-[#FBF8C6]">
-                Municipio donde está el receptor
-              </h4>
-              <ul className="mt-3 space-y-2">
-                {porMunicipio.map((municipio) => (
-                  <li
-                    key={municipio.codigoDane ?? "sin-ubicar"}
-                    className="rounded-md bg-white/5 px-3 py-2 text-[#CFEAF7]"
-                  >
-                    <details>
-                      <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3">
-                        <span className="font-semibold">{municipio.nombre}</span>
-                        <span className="shrink-0 tabular-nums">{toneladas(municipio.toneladas)} t</span>
-                      </summary>
-                      <ul className="mt-2 space-y-1 border-l border-white/25 pl-3 text-sm">
-                        {municipio.destinos.map((destino) => (
-                          <li key={destino.nombre} className="flex justify-between gap-3">
-                            <span>{destino.nombre}</span>
-                            <span className="shrink-0 tabular-nums">{toneladas(destino.toneladas)} t</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {porGrupo.length > 0 && (
-            <section aria-labelledby="otras-por-grupo">
-              <h4 id="otras-por-grupo" className="text-lg font-bold text-[#FBF8C6]">
-                Tipo de receptor
-              </h4>
-              <ul className="mt-3 space-y-2">
-                {porGrupo.map((grupo) => (
-                  <li
-                    key={grupo.nombre}
-                    className="flex justify-between gap-3 rounded-md bg-white/5 px-3 py-2 text-[#CFEAF7]"
-                  >
-                    <span>{grupo.nombre}</span>
-                    <span className="shrink-0 tabular-nums">{toneladas(grupo.toneladas)} t</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
-      )}
+      <div className="shrink-0 sm:text-right">
+        <b className="block text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold leading-none tabular-nums text-[#FBF8C6]">
+          {toneladas(data.toneladas)}
+        </b>
+        <span className="mt-1.5 block text-base text-[#C9E4F2]">toneladas aproximadas</span>
+      </div>
     </article>
   );
 }

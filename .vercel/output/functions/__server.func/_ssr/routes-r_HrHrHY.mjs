@@ -1,7 +1,7 @@
 import { r as __toESM } from "../_runtime.mjs";
 import { a as require_react, i as require_jsx_runtime, r as useQueryClient, t as useQuery } from "../_libs/react+tanstack__react-query.mjs";
 import { C as ArrowUp, S as BedDouble, _ as Droplets, a as Search, b as ChevronLeft, c as Package, d as MapPin, f as House, g as ExternalLink, h as FilePenLine, i as ShieldCheck, l as Menu, m as FileText, n as Warehouse, p as HandHeart, r as Shirt, s as PawPrint, t as X, u as Map$1, v as CookingPot, w as Apple, x as ChevronDown } from "../_libs/lucide-react.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-BnHjpdTT.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-r_HrHrHY.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var __defProp = Object.defineProperty;
@@ -452,7 +452,9 @@ var usarProxy = {
 	"TSS_DISABLE_CSRF_MIDDLEWARE_WARNING": "false",
 	"TSS_INLINE_CSS_ENABLED": "false",
 	"TSS_ROUTER_BASEPATH": "",
-	"TSS_SERVER_FN_BASE": "/_serverFn/"
+	"TSS_SERVER_FN_BASE": "/_serverFn/",
+	"VITE_TABLERO_FIXTURE": "0",
+	"VITE_TABLERO_V2_API_URL": "https://script.google.com/macros/s/AKfycbyGWIpjsiLmnDC6GPMusHJnAVi6F_ndtb_lnF_doLFti3ic2xYU72DyFqk5Yk7TsFS0/exec"
 }["VITE_AYUDAS_PROXY"] !== "0";
 var urlDirecta = {
 	"BASE_URL": "/",
@@ -466,7 +468,9 @@ var urlDirecta = {
 	"TSS_DISABLE_CSRF_MIDDLEWARE_WARNING": "false",
 	"TSS_INLINE_CSS_ENABLED": "false",
 	"TSS_ROUTER_BASEPATH": "",
-	"TSS_SERVER_FN_BASE": "/_serverFn/"
+	"TSS_SERVER_FN_BASE": "/_serverFn/",
+	"VITE_TABLERO_FIXTURE": "0",
+	"VITE_TABLERO_V2_API_URL": "https://script.google.com/macros/s/AKfycbyGWIpjsiLmnDC6GPMusHJnAVi6F_ndtb_lnF_doLFti3ic2xYU72DyFqk5Yk7TsFS0/exec"
 }["VITE_TABLERO_V2_API_URL"];
 if (!usarProxy && !urlDirecta) throw new Error("VITE_AYUDAS_PROXY=0 exige VITE_TABLERO_V2_API_URL: configurá la URL /exec del Web App en tu .env.");
 var ayudasApiRepository = new AyudasApiRepository(usarProxy ? URL_PROXY : urlDirecta);
@@ -1628,25 +1632,80 @@ function TarjetaDetalle({ municipio: m, onCerrar }) {
 function OtrasAyudas() {
 	const { data } = useOtras();
 	if (!data || !data.disponible) return null;
+	const porMunicipio = data.porMunicipio ?? [];
+	const porGrupo = data.porGrupo ?? [];
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
-		className: "vc-aparece mt-10 flex flex-col gap-5 rounded-lg bg-[#123E5C] p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:p-8",
+		className: "vc-aparece mt-10 rounded-lg bg-[#123E5C] p-6 sm:p-8",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "min-w-0",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-				className: "vc-titular text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight text-[#FBF8C6]",
-				children: "Otras ayudas humanitarias"
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "mt-2 max-w-xl text-base leading-7 text-[#CFEAF7]",
-				children: "Ayudas entregadas a fundaciones, otros departamentos y otras entidades."
+			className: "flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-10",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "min-w-0",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+					className: "vc-titular text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight text-[#FBF8C6]",
+					children: "Otras ayudas humanitarias"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "mt-2 max-w-xl text-base leading-7 text-[#CFEAF7]",
+					children: "Ayudas entregadas a entidades y organizaciones. Siguen en esta categoría; aquí también puedes ver dónde están sus receptores."
+				})]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "shrink-0 sm:text-right",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", {
+					className: "block text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold leading-none tabular-nums text-[#FBF8C6]",
+					children: toneladas(data.toneladas)
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "mt-1.5 block text-base text-[#C9E4F2]",
+					children: "toneladas aproximadas"
+				})]
 			})]
-		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "shrink-0 sm:text-right",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", {
-				className: "block text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold leading-none tabular-nums text-[#FBF8C6]",
-				children: toneladas(data.toneladas)
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-				className: "mt-1.5 block text-base text-[#C9E4F2]",
-				children: "toneladas aproximadas"
+		}), (porMunicipio.length > 0 || porGrupo.length > 0) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "mt-7 grid gap-6 border-t border-white/20 pt-6 md:grid-cols-2",
+			children: [porMunicipio.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				"aria-labelledby": "otras-por-municipio",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
+					id: "otras-por-municipio",
+					className: "text-lg font-bold text-[#FBF8C6]",
+					children: "Municipio donde está el receptor"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+					className: "mt-3 space-y-2",
+					children: porMunicipio.map((municipio) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+						className: "rounded-md bg-white/5 px-3 py-2 text-[#CFEAF7]",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("details", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("summary", {
+							className: "flex cursor-pointer list-none items-baseline justify-between gap-3",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "font-semibold",
+								children: municipio.nombre
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "shrink-0 tabular-nums",
+								children: [toneladas(municipio.toneladas), " t"]
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+							className: "mt-2 space-y-1 border-l border-white/25 pl-3 text-sm",
+							children: municipio.destinos.map((destino) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+								className: "flex justify-between gap-3",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: destino.nombre }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "shrink-0 tabular-nums",
+									children: [toneladas(destino.toneladas), " t"]
+								})]
+							}, destino.nombre))
+						})] })
+					}, municipio.codigoDane ?? "sin-ubicar"))
+				})]
+			}), porGrupo.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				"aria-labelledby": "otras-por-grupo",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
+					id: "otras-por-grupo",
+					className: "text-lg font-bold text-[#FBF8C6]",
+					children: "Tipo de receptor"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+					className: "mt-3 space-y-2",
+					children: porGrupo.map((grupo) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+						className: "flex justify-between gap-3 rounded-md bg-white/5 px-3 py-2 text-[#CFEAF7]",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: grupo.nombre }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "shrink-0 tabular-nums",
+							children: [toneladas(grupo.toneladas), " t"]
+						})]
+					}, grupo.nombre))
+				})]
 			})]
 		})]
 	});
@@ -1831,7 +1890,7 @@ function Fila({ categoria: c, indice, abierta, controla, onToggle }) {
 * cliente dibujan los dos el marcador de carga.
 * -----------------------------------------------------------------------
 */
-var cargarMapa = () => import("./MapaToneladas-BBSLf1tt.mjs");
+var cargarMapa = () => import("./MapaToneladas-DJgvZsyJ.mjs");
 var Mapa = (0, import_react.lazy)(() => cargarMapa().then((modulo) => ({ default: modulo.MapaToneladas })));
 /** Cuánto antes de llegar se monta. Un poco más de una pantalla. */
 var MARGEN_ANTICIPADO = "800px 0px";
