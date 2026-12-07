@@ -58,6 +58,22 @@ var CONFIG = {
   ],
   FUERA_DE_CATEGORIA: 'Fuera de categoría',
 
+  // Desglose informativo de «Otras ayudas». Cada destino de tipo OTRA puede
+  // indicar en DESTINOS el grupo y el municipio donde está su receptor.
+  // Estos campos no mueven las ayudas al total de entregas municipales.
+  GRUPOS_OTRAS: [
+    'Fundaciones y organizaciones',
+    'Hogares y beneficencia',
+    'Gobierno y entidades públicas',
+    'Socorro y fuerza pública',
+    'Educación',
+    'Eventos y medios',
+    'Otro departamento',
+    'Sin identificar',
+  ],
+  SIN_GRUPO: 'Sin grupo',
+  SIN_UBICACION: 'Sin ubicar',
+
   CACHE: {
     // CacheService tiene un tope duro de 6h (21600s) por entrada.
     TTL_SECONDS: 21600,

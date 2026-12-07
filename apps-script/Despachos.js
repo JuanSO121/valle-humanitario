@@ -117,6 +117,9 @@ function indexarDestinos_(filas, advertencias) {
       tipo: normalizeText_(f.tipo_destino),
       dane: isBlank_(f.municipio_dane) ? '' : String(f.municipio_dane).trim(),
       regla: textoOrNull_(f.regla) || '',
+      // Metadatos opcionales para desglosar Otras ayudas sin cambiar su tipo.
+      ubicacion: isBlank_(f.ubicacion_dane) ? '' : String(f.ubicacion_dane).trim(),
+      grupo: textoOrNull_(f.grupo) || '',
     };
     var previo = idx[k];
     if (previo && (previo.tipo !== reg.tipo || previo.dane !== reg.dane)) {
@@ -332,6 +335,79 @@ function topProductos_(mapa, n) {
 
 function esSi_(v) { return normalizeText_(v) === 'SI'; }
 
+/** Lista los destinos de Otras ayudas que no tienen municipio o grupo indicado. */
+function avisoOtras_(lista, campo) {
+  var faltan = lista.filter(function (d) { return !d[campo]; });
+  return {
+    registros: faltan.reduce(function (a, d) { return a + d.registros; }, 0),
+    toneladas: toneladas3_(faltan.reduce(function (a, d) { return a + d.kg; }, 0)),
+    destinos: faltan.map(function (d) {
+      return { nombre: d.nombre, toneladas: toneladas3_(d.kg), registros: d.registros };
+    }),
+  };
+}
+
+/** Dos agrupaciones informativas del mismo total: grupo de receptor y municipio. */
+function desglosarOtras_(otras, lista, sumar) {
+  var grupos = Object.create(null);
+  var municipios = Object.create(null);
+
+  function acumular_(mapa, clave, nombre, extra, d) {
+    var x = mapa[clave] || (mapa[clave] = Object.assign({
+      nombre: nombre, registros: 0, kg: 0, destinos: [],
+    }, extra));
+    x.registros += d.registros;
+    x.kg += d.kg;
+    x.destinos.push({ nombre: d.nombre, toneladas: toneladas3_(d.kg), registros: d.registros });
+  }
+
+  lista.forEach(function (d) {
+    var o = otras[d.nombre];
+    var grupo = o.grupo || CONFIG.SIN_GRUPO;
+    acumular_(grupos, grupo, grupo, {}, d);
+
+    var municipio = o.ubicacion;
+    acumular_(municipios, municipio ? municipio.codigoDane : '',
+      municipio ? municipio.nombre : CONFIG.SIN_UBICACION,
+      {
+        codigoDane: municipio ? municipio.codigoDane : null,
+        zona: municipio ? municipio.zona : null,
+        latitud: municipio ? municipio.latitud : null,
+        longitud: municipio ? municipio.longitud : null,
+      }, d);
+    d.codigoDane = municipio ? municipio.codigoDane : null;
+    d.ubicacion = municipio ? municipio.nombre : null;
+    d.grupo = o.grupo || null;
+  });
+
+  function cerrar_(mapa, orden) {
+    return Object.keys(mapa).map(function (k) { return mapa[k]; })
+      .sort(orden || porPeso_)
+      .map(function (x) {
+        x.toneladas = toneladas3_(x.kg);
+        return sinKg_(x);
+      });
+  }
+
+  var ordenGrupos = CONFIG.GRUPOS_OTRAS.concat([CONFIG.SIN_GRUPO]);
+  var porGrupo = cerrar_(grupos, function (a, b) {
+    return ordenGrupos.indexOf(a.nombre) - ordenGrupos.indexOf(b.nombre);
+  });
+  var porMunicipio = cerrar_(municipios, function (a, b) {
+    var sinUbicarA = a.codigoDane === null ? 1 : 0;
+    var sinUbicarB = b.codigoDane === null ? 1 : 0;
+    return sinUbicarA - sinUbicarB || porPeso_(a, b);
+  });
+
+  return {
+    toneladas: toneladas3_(sumar(lista, 'kg')),
+    registros: sumar(lista, 'registros'),
+    destinos: lista.map(function (d) { return sinKg_(Object.assign({}, d)); }),
+    porGrupo: porGrupo,
+    porMunicipio: porMunicipio,
+  };
+}
+
 /**
  * Agregación pura: filas de la hoja -> todo lo que publican las rutas.
  * Sin SpreadsheetApp, así se prueba con archivos.
@@ -365,6 +441,8 @@ function agregarDespachos_(hojas) {
   var categoriaDe = Object.create(null);
   CONFIG.CATEGORIAS.forEach(function (n) { categoriaDe[normalizeText_(n)] = n; });
   var claveFuera = normalizeText_(CONFIG.FUERA_DE_CATEGORIA);
+  var gruposOtras = Object.create(null);
+  CONFIG.GRUPOS_OTRAS.forEach(function (n) { gruposOtras[normalizeText_(n)] = n; });
 
   var fechas = Object.create(null);
   var totalKg = 0;
@@ -477,6 +555,19 @@ function agregarDespachos_(hojas) {
       var o = dest[destino] || (dest[destino] = { nombre: destino, motivo: (reg && reg.regla) || tipo.toLowerCase(), registros: 0, kg: 0 });
       o.registros += 1;
       o.kg += kg;
+      if (tipo === 'OTRA') {
+        // La ubicación describe al receptor; la ayuda sigue contando en Otras.
+        var ubicacion = cat.porDane[reg.ubicacion] || null;
+        var grupo = gruposOtras[normalizeText_(reg.grupo)] || null;
+        if (reg.ubicacion && !ubicacion) {
+          advertencias.push('DESTINOS: "' + destino + '" tiene ubicacion_dane inválido: ' + reg.ubicacion);
+        }
+        if (reg.grupo && !grupo) {
+          advertencias.push('DESTINOS: "' + destino + '" tiene un grupo no reconocido: ' + reg.grupo);
+        }
+        o.ubicacion = ubicacion;
+        o.grupo = grupo;
+      }
     } else {
       // Destino que no está en DESTINOS, tipo desconocido o municipio_dane que no existe.
       sinClasificar.registros += 1;
@@ -537,6 +628,7 @@ function agregarDespachos_(hojas) {
   function sumar(lista, campo) { return lista.reduce(function (a, o) { return a + o[campo]; }, 0); }
 
   var listaOtras = listar(otras, true);
+  var otrasDesglose = desglosarOtras_(otras, listaOtras, sumar);
   var listaTraslados = listar(traslados, true);
   var listaMultiples = listar(multiples, true);
   var listaSinClasificar = listar(sinClasificar.destinos, false);
@@ -555,11 +647,7 @@ function agregarDespachos_(hojas) {
       municipiosTotales: municipios.length,
     },
     municipios: municipios,
-    otras: {
-      toneladas: toneladas3_(sumar(listaOtras, 'kg')),
-      registros: sumar(listaOtras, 'registros'),
-      destinos: listaOtras.map(sinKg_),
-    },
+    otras: otrasDesglose,
     categorias: CONFIG.CATEGORIAS.map(function (n) {
       // Los productos de más peso de la categoría; el resto va junto en `otros`.
       var todos = Object.keys(categorias[n].productos).map(function (k) { return { nombre: k, kg: categorias[n].productos[k] }; })
@@ -620,6 +708,8 @@ function agregarDespachos_(hojas) {
         toneladas: toneladas3_(sinClasificar.kg),
         destinos: listaSinClasificar.map(sinKg_),
       },
+      otrasSinUbicar: avisoOtras_(listaOtras, 'ubicacion'),
+      otrasSinGrupo: avisoOtras_(listaOtras, 'grupo'),
       sinCategoria: {
         registros: sinCategoria.registros,
         toneladas: toneladas3_(sinCategoria.kg),
@@ -687,6 +777,8 @@ function buildOtras_() {
     toneladas: t.otras.toneladas,
     registros: t.otras.registros,
     destinos: t.otras.destinos,
+    porGrupo: t.otras.porGrupo,
+    porMunicipio: t.otras.porMunicipio,
     fuente: 'DESPACHOS',
     disclaimer: AVISO_PESOS_,
   };
@@ -726,6 +818,18 @@ function revisarDespachos() {
   if (q.sinCategoria.registros) {
     lineas.push('FAMILIAS SIN CATEGORÍA (' + q.sinCategoria.toneladas + ' t): agregar a la hoja FAMILIAS: ' +
       q.sinCategoria.familias.map(function (f) { return f.nombre; }).join(', '));
+  }
+  if (q.otrasSinUbicar.destinos.length) {
+    lineas.push('OTRAS AYUDAS SIN UBICAR (' + q.otrasSinUbicar.toneladas + ' t): completar ubicacion_dane en DESTINOS:');
+    q.otrasSinUbicar.destinos.forEach(function (d) {
+      lineas.push('  - ' + d.nombre + ' (' + d.toneladas + ' t)');
+    });
+  }
+  if (q.otrasSinGrupo.destinos.length) {
+    lineas.push('OTRAS AYUDAS SIN GRUPO (' + q.otrasSinGrupo.toneladas + ' t): completar grupo en DESTINOS:');
+    q.otrasSinGrupo.destinos.forEach(function (d) {
+      lineas.push('  - ' + d.nombre + ' (' + d.toneladas + ' t)');
+    });
   }
   lineas.push('Municipios múltiples (varios municipios sin desagregar): ' + q.multiples.toneladas + ' t');
   q.multiples.destinos.forEach(function (d) { lineas.push('  · ' + d.nombre + ' (' + d.toneladas + ' t)'); });

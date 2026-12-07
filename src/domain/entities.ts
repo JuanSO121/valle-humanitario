@@ -149,6 +149,25 @@ export interface OtrasResponse {
     motivo: string;
     registros: number;
     toneladas: number;
+    /** Municipio donde está el receptor, si se identificó en DESTINOS. */
+    ubicacion?: string | null;
+    codigoDane?: string | null;
+    /** Grupo del receptor, si se clasificó en DESTINOS. */
+    grupo?: string | null;
+  }[];
+  /** Desgloses opcionales, compatibles con versiones anteriores del backend. */
+  porGrupo?: {
+    nombre: string;
+    registros: number;
+    toneladas: number;
+    destinos: { nombre: string; registros: number; toneladas: number }[];
+  }[];
+  porMunicipio?: {
+    nombre: string;
+    codigoDane: string | null;
+    registros: number;
+    toneladas: number;
+    destinos: { nombre: string; registros: number; toneladas: number }[];
   }[];
   fuente: "DESPACHOS";
   disclaimer: string;
