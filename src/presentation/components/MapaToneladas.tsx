@@ -511,6 +511,7 @@ function Mapa({ municipios, otras }: { municipios: Municipio[]; otras: OtrasResp
       // Otras ayudas. No altera el color ni el total de los municipios.
       map.addSource("otras-receptores", {
         type: "geojson",
+        promoteId: "dane",
         data: { type: "FeatureCollection", features: [] },
       });
       map.addLayer({
@@ -519,12 +520,33 @@ function Mapa({ municipios, otras }: { municipios: Municipio[]; otras: OtrasResp
         source: "otras-receptores",
         layout: { visibility: "none" },
         paint: {
-          "circle-radius": 9,
+          // Al pasar el mouse crece un poco: así se nota que no es un
+          // municipio pintado, sino un receptor de Otras ayudas.
+          "circle-radius": [
+            "case",
+            ["boolean", ["feature-state", "hover"], false],
+            13,
+            9,
+          ],
           "circle-color": "#C35E9A",
           "circle-stroke-color": "#FFFFFF",
-          "circle-stroke-width": 2.5,
+          "circle-stroke-width": [
+            "case",
+            ["boolean", ["feature-state", "hover"], false],
+            3.2,
+            2.5,
+          ],
         },
       });
+
+      const tipOtras = new maplibregl.Popup({
+        closeButton: false,
+        closeOnClick: false,
+        offset: 14,
+        className: "mapa-tip-otras",
+        maxWidth: "220px",
+      });
+      let daneHoverOtras: string | null = null;
 
       map.on("mouseenter", "relleno", () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", "relleno", () => (map.getCanvas().style.cursor = ""));
@@ -534,9 +556,43 @@ function Mapa({ municipios, otras }: { municipios: Municipio[]; otras: OtrasResp
         setSeleccionOtra(null);
         setSeleccion((s) => (s === dane ? null : dane));
       });
-      map.on("mouseenter", "otras-receptores", () => (map.getCanvas().style.cursor = "pointer"));
-      map.on("mouseleave", "otras-receptores", () => (map.getCanvas().style.cursor = ""));
+      map.on("mouseenter", "otras-receptores", (e) => {
+        map.getCanvas().style.cursor = "pointer";
+        const f = e.features?.[0];
+        const dane = String(f?.properties?.["dane"] ?? "");
+        if (daneHoverOtras && daneHoverOtras !== dane) {
+          map.setFeatureState({ source: "otras-receptores", id: daneHoverOtras }, { hover: false });
+        }
+        daneHoverOtras = dane || null;
+        if (dane) map.setFeatureState({ source: "otras-receptores", id: dane }, { hover: true });
+
+        const nombre = String(f?.properties?.["nombre"] ?? "");
+        const t = Number(f?.properties?.["toneladas"] ?? 0);
+        const geom = f?.geometry;
+        const coords =
+          geom && geom.type === "Point" ? (geom.coordinates as [number, number]) : null;
+        if (!coords) return;
+        tipOtras
+          .setLngLat([coords[0]!, coords[1]!])
+          .setHTML(
+            `<div class="tip-otras">
+              <p class="tip-otras-etiqueta">Otras ayudas</p>
+              <p class="tip-otras-nombre">${escapeHtml(nombre)}</p>
+              <p class="tip-otras-dato">${escapeHtml(toneladas(t))} · no suma al municipio</p>
+            </div>`,
+          )
+          .addTo(map);
+      });
+      map.on("mouseleave", "otras-receptores", () => {
+        map.getCanvas().style.cursor = "";
+        if (daneHoverOtras) {
+          map.setFeatureState({ source: "otras-receptores", id: daneHoverOtras }, { hover: false });
+          daneHoverOtras = null;
+        }
+        tipOtras.remove();
+      });
       map.on("click", "otras-receptores", (e) => {
+        tipOtras.remove();
         const dane = String(e.features?.[0]?.properties?.["dane"] ?? "");
         if (!dane) return;
         setSeleccion(null);
@@ -627,7 +683,12 @@ function Mapa({ municipios, otras }: { municipios: Municipio[]; otras: OtrasResp
       type: "FeatureCollection",
       features: otrasPorMunicipio.map((grupo) => ({
         type: "Feature" as const,
-        properties: { dane: grupo.codigoDane, nombre: grupo.nombre },
+        id: grupo.codigoDane,
+        properties: {
+          dane: grupo.codigoDane,
+          nombre: grupo.nombre,
+          toneladas: grupo.toneladas,
+        },
         geometry: { type: "Point" as const, coordinates: [grupo.longitud, grupo.latitud] },
       })),
     } as never);
@@ -903,6 +964,13 @@ function Mapa({ municipios, otras }: { municipios: Municipio[]; otras: OtrasResp
             municipio={elegido}
             esPunto={puntosPorDane.has(elegido.codigoDane)}
             esCali={elegido.codigoDane === DANE_CALI}
+            otras={otrasPorDane.get(elegido.codigoDane) ?? null}
+            onVerOtras={() => {
+              const dane = elegido.codigoDane;
+              setMostrarOtras(true);
+              setSeleccion(null);
+              setSeleccionOtra(dane);
+            }}
           />
         </ContextualPanel>
       )}
@@ -1020,7 +1088,7 @@ function BarraSuperior({
         <CircleHelp aria-hidden className="size-4 md:size-3.5" />
         <span className="sr-only md:not-sr-only">¿Cómo leer este mapa?</span>
       </button>
-      {(origenVisible || conPuntos) && (
+      {(origenVisible || conPuntos || mostrarOtras) && (
         <p className="pointer-events-auto hidden flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-border bg-surface/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm backdrop-blur md:flex">
           {origenVisible && (
             <span className="flex items-center gap-2">
@@ -1040,6 +1108,12 @@ function BarraSuperior({
                 style={{ background: COLOR_PUNTO }}
               />
               Punto de distribución
+            </span>
+          )}
+          {mostrarOtras && (
+            <span className="flex items-center gap-2">
+              <i aria-hidden className="block size-2.5 shrink-0 rounded-full bg-[#C35E9A]" />
+              Otras ayudas (receptores)
             </span>
           )}
         </p>
@@ -1262,10 +1336,17 @@ function DetalleMunicipio({
   municipio: m,
   esPunto,
   esCali,
+  otras,
+  onVerOtras,
 }: {
   municipio: Municipio;
   esPunto: boolean;
   esCali: boolean;
+  otras: (NonNullable<OtrasResponse["porMunicipio"]>[number] & {
+    latitud: number;
+    longitud: number;
+  }) | null;
+  onVerOtras: () => void;
 }) {
   // Las categorías en 0 no dicen nada: se omiten.
   const categorias = m.categorias.filter((c) => c.toneladas > 0);
@@ -1299,6 +1380,25 @@ function DetalleMunicipio({
             Punto de distribución
           </h4>
         </section>
+      )}
+
+      {otras && otras.toneladas > 0 && (
+        <button
+          type="button"
+          onClick={onVerOtras}
+          className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-[#C35E9A]/50 bg-[#C35E9A]/15 px-3.5 py-3 text-left transition hover:bg-[#C35E9A]/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7A4C7]"
+        >
+          <i aria-hidden className="block size-3 shrink-0 rounded-full bg-[#C35E9A] ring-2 ring-white/40" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-white">Otras ayudas solidarias</span>
+            <span className="mt-0.5 block text-xs text-[#E9A0C0]">
+              {toneladas(otras.toneladas)} en receptores · no suman a lo de arriba
+            </span>
+          </span>
+          <span className="shrink-0 text-xs font-bold uppercase tracking-wide text-[#F7D8E7]">
+            Ver
+          </span>
+        </button>
       )}
 
       {categorias.length > 0 && (
@@ -1345,6 +1445,15 @@ function DetalleMunicipio({
       )}
     </div>
   );
+}
+
+/** Texto seguro para el HTML del tooltip del mapa. */
+function escapeHtml(texto: string): string {
+  return texto
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 /** «¿Cómo leer este mapa?», la primera vez que se entra. */
