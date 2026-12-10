@@ -2,8 +2,8 @@ import { r as __toESM } from "../_runtime.mjs";
 import { a as performance_default } from "../_libs/h3+rou3+srvx+unenv.mjs";
 import { a as require_react, i as require_jsx_runtime } from "../_libs/react+tanstack__react-query.mjs";
 import { o as RotateCcw, t as X, y as CircleQuestionMark } from "../_libs/lucide-react.mjs";
-import { i as useMunicipios, n as colorDeGrupo, r as toneladas } from "./routes-r_HrHrHY.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/MapaToneladas-DJgvZsyJ.js
+import { a as useOtras, i as useMunicipios, n as colorDeGrupo, r as toneladas } from "./routes-BaOrm2Li.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/MapaToneladas-0gK5370g.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 /**
@@ -34393,7 +34393,9 @@ function valorEn(m, lente, fecha) {
 }
 function MapaToneladas() {
 	const { data } = useMunicipios();
+	const { data: otrasData } = useOtras();
 	const municipios = data && data.disponible ? data.municipios : null;
+	const otras = otrasData && otrasData.disponible ? otrasData : null;
 	if (data && !data.disponible) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 		className: "theme-ayudas flex h-full items-center justify-center bg-background px-6 text-center text-foreground/80",
 		children: "El mapa no está disponible en este momento."
@@ -34402,9 +34404,12 @@ function MapaToneladas() {
 		className: "theme-ayudas flex h-full items-center justify-center bg-background text-sm text-foreground/70",
 		children: "Cargando mapa…"
 	});
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Mapa, { municipios });
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Mapa, {
+		municipios,
+		otras
+	});
 }
-function Mapa({ municipios }) {
+function Mapa({ municipios, otras }) {
 	const isMobile = useIsMobile();
 	const intro = useFirstVisit("mapa-ayudas-intro-v3");
 	const [ayuda, setAyuda] = (0, import_react.useState)(false);
@@ -34424,9 +34429,27 @@ function Mapa({ municipios }) {
 	const [zona, setZona] = (0, import_react.useState)("todas");
 	const [seleccion, setSeleccion] = (0, import_react.useState)(null);
 	const [rutas, setRutas] = (0, import_react.useState)("auto");
+	const [mostrarOtras, setMostrarOtras] = (0, import_react.useState)(false);
+	const [seleccionOtra, setSeleccionOtra] = (0, import_react.useState)(null);
 	const [filtrosAbiertos, setFiltrosAbiertos] = (0, import_react.useState)(false);
 	const [vistaToken, setVistaToken] = (0, import_react.useState)(0);
 	const porDane = (0, import_react.useMemo)(() => new Map(municipios.map((m) => [m.codigoDane, m])), [municipios]);
+	const otrasPorMunicipio = (0, import_react.useMemo)(() => {
+		return (otras?.porMunicipio ?? []).flatMap((grupo) => {
+			if (!grupo.codigoDane || !grupo.nombre || grupo.toneladas <= 0) return [];
+			const municipio = porDane.get(grupo.codigoDane);
+			if (!municipio) return [];
+			return [{
+				...grupo,
+				nombre: municipio.nombre,
+				latitud: municipio.latitud,
+				longitud: municipio.longitud,
+				destinos: grupo.destinos.filter((destino) => Boolean(destino.nombre?.trim()))
+			}];
+		});
+	}, [otras, porDane]);
+	const otrasPorDane = (0, import_react.useMemo)(() => new Map(otrasPorMunicipio.map((grupo) => [grupo.codigoDane, grupo])), [otrasPorMunicipio]);
+	const otroReceptorElegido = seleccionOtra ? otrasPorDane.get(seleccionOtra) ?? null : null;
 	const cortes = (0, import_react.useMemo)(() => {
 		const totales = municipios.map((m) => m.toneladas);
 		const dias = [];
@@ -34728,11 +34751,40 @@ function Mapa({ municipios }) {
 					"text-halo-width": 1.6
 				}
 			});
+			map.addSource("otras-receptores", {
+				type: "geojson",
+				data: {
+					type: "FeatureCollection",
+					features: []
+				}
+			});
+			map.addLayer({
+				id: "otras-receptores",
+				type: "circle",
+				source: "otras-receptores",
+				layout: { visibility: "none" },
+				paint: {
+					"circle-radius": 9,
+					"circle-color": "#C35E9A",
+					"circle-stroke-color": "#FFFFFF",
+					"circle-stroke-width": 2.5
+				}
+			});
 			map.on("mouseenter", "relleno", () => map.getCanvas().style.cursor = "pointer");
 			map.on("mouseleave", "relleno", () => map.getCanvas().style.cursor = "");
 			map.on("click", "relleno", (e) => {
+				if (map.queryRenderedFeatures(e.point, { layers: ["otras-receptores"] }).length > 0) return;
 				const dane = String(e.features?.[0]?.properties?.["dane"] ?? "");
+				setSeleccionOtra(null);
 				setSeleccion((s) => s === dane ? null : dane);
+			});
+			map.on("mouseenter", "otras-receptores", () => map.getCanvas().style.cursor = "pointer");
+			map.on("mouseleave", "otras-receptores", () => map.getCanvas().style.cursor = "");
+			map.on("click", "otras-receptores", (e) => {
+				const dane = String(e.features?.[0]?.properties?.["dane"] ?? "");
+				if (!dane) return;
+				setSeleccion(null);
+				setSeleccionOtra((actual) => actual === dane ? null : dane);
 			});
 			cargado.current = true;
 			setVistaToken((n) => n + 1);
@@ -34831,6 +34883,29 @@ function Mapa({ municipios }) {
 		enZona,
 		vistaToken
 	]);
+	(0, import_react.useEffect)(() => {
+		const map = mapaRef.current;
+		if (!map || !cargado.current) return;
+		map.getSource("otras-receptores")?.setData({
+			type: "FeatureCollection",
+			features: otrasPorMunicipio.map((grupo) => ({
+				type: "Feature",
+				properties: {
+					dane: grupo.codigoDane,
+					nombre: grupo.nombre
+				},
+				geometry: {
+					type: "Point",
+					coordinates: [grupo.longitud, grupo.latitud]
+				}
+			}))
+		});
+	}, [otrasPorMunicipio, vistaToken]);
+	(0, import_react.useEffect)(() => {
+		const map = mapaRef.current;
+		if (!map || !cargado.current || !map.getLayer("otras-receptores")) return;
+		map.setLayoutProperty("otras-receptores", "visibility", mostrarOtras ? "visible" : "none");
+	}, [mostrarOtras, vistaToken]);
 	(0, import_react.useEffect)(() => {
 		const map = mapaRef.current;
 		if (!map || !cargado.current) return;
@@ -34967,6 +35042,8 @@ function Mapa({ municipios }) {
 		setRutas("auto");
 		setZona("todas");
 		setSeleccion(null);
+		setSeleccionOtra(null);
+		setMostrarOtras(false);
 		vistaLibre.current = false;
 		mapaRef.current?.fitBounds(VALLE, {
 			padding: encuadre(),
@@ -34984,6 +35061,17 @@ function Mapa({ municipios }) {
 			essential: false
 		});
 	}, [elegido]);
+	(0, import_react.useEffect)(() => {
+		const map = mapaRef.current;
+		if (!map || !cargado.current || !otroReceptorElegido) return;
+		vistaLibre.current = true;
+		map.flyTo({
+			center: [otroReceptorElegido.longitud, otroReceptorElegido.latitud],
+			zoom: Math.max(map.getZoom(), 8.6),
+			duration: 700,
+			essential: false
+		});
+	}, [otroReceptorElegido]);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "theme-ayudas relative h-full min-h-[26rem] w-full overflow-hidden bg-background",
 		children: [
@@ -34994,14 +35082,20 @@ function Mapa({ municipios }) {
 				"aria-label": "Mapa del Valle del Cauca con las toneladas aproximadas recibidas por cada municipio. Las mismas cifras están en la lista de municipios."
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BarraSuperior, {
-				seleccion: elegido?.nombre ?? null,
+				seleccion: otroReceptorElegido?.nombre ?? elegido?.nombre ?? null,
 				onReiniciar: reiniciar,
-				onTodo: () => setSeleccion(null),
+				onTodo: () => {
+					setSeleccion(null);
+					setSeleccionOtra(null);
+				},
 				origenVisible: origen !== null,
 				conPuntos: puntosPorDane.size > 0,
+				hayOtras: otrasPorMunicipio.length > 0,
+				mostrarOtras,
+				onToggleOtras: () => setMostrarOtras((visible) => !visible),
 				onAyuda: () => setAyuda(true)
 			}),
-			!elegido && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Marcador, {
+			!elegido && !otroReceptorElegido && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Marcador, {
 				toneladas: resumen.toneladas,
 				municipios: resumen.municipios
 			}),
@@ -35012,7 +35106,7 @@ function Mapa({ municipios }) {
 				rutas,
 				setRutas
 			}),
-			isMobile && !elegido && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+			isMobile && !elegido && !otroReceptorElegido && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 				type: "button",
 				onClick: () => setFiltrosAbiertos((v) => !v),
 				"aria-expanded": filtrosAbiertos,
@@ -35041,6 +35135,14 @@ function Mapa({ municipios }) {
 					esCali: elegido.codigoDane === DANE_CALI
 				})
 			}),
+			otroReceptorElegido && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ContextualPanel, {
+				isMobile,
+				title: otroReceptorElegido.nombre,
+				subtitle: "Ubicación reportada de receptores",
+				onClose: () => setSeleccionOtra(null),
+				transitionKey: `otras-${otroReceptorElegido.codigoDane}`,
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DetalleOtras, { grupo: otroReceptorElegido })
+			}),
 			(intro.show || ayuda) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ComoLeer, { onCerrar: () => {
 				intro.dismiss();
 				setAyuda(false);
@@ -35048,33 +35150,59 @@ function Mapa({ municipios }) {
 		]
 	});
 }
-function BarraSuperior({ seleccion, onReiniciar, onTodo, origenVisible, conPuntos, onAyuda }) {
+function BarraSuperior({ seleccion, onReiniciar, onTodo, origenVisible, conPuntos, hayOtras, mostrarOtras, onToggleOtras, onAyuda }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "pointer-events-none absolute inset-x-0 top-[calc(1rem+env(safe-area-inset-top))] z-10 flex flex-wrap items-center gap-2 pl-[calc(4.75rem+env(safe-area-inset-left))] pr-4 md:flex-col md:items-start md:px-4",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "max-md:contents md:flex md:flex-wrap md:items-center md:gap-2",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "pointer-events-auto hidden items-center rounded-full border border-border bg-surface/95 px-3.5 py-1.5 text-sm font-semibold text-foreground shadow-sm backdrop-blur md:flex",
-					children: "Ayudas Humanitarias"
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("nav", {
-					"aria-label": "Ubicación actual",
-					className: "pointer-events-auto flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-border bg-surface/95 px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur md:min-h-0",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "pointer-events-auto hidden items-center rounded-full border border-border bg-surface/95 px-3.5 py-1.5 text-sm font-semibold text-foreground shadow-sm backdrop-blur md:flex",
+						children: "Ayudas Humanitarias"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("nav", {
+						"aria-label": "Ubicación actual",
+						className: "pointer-events-auto flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-border bg-surface/95 px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur md:min-h-0",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							onClick: onTodo,
+							disabled: !seleccion,
+							className: `rounded-full px-1.5 py-2 md:py-0.5 ${seleccion ? "text-muted-foreground hover:text-foreground" : "text-primary"}`,
+							children: "Valle del Cauca"
+						}), seleccion && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							"aria-hidden": true,
+							className: "text-muted-foreground",
+							children: "›"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "max-w-[10rem] truncate text-foreground/90",
+							children: seleccion
+						})] })]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 						type: "button",
-						onClick: onTodo,
-						disabled: !seleccion,
-						className: `rounded-full px-1.5 py-2 md:py-0.5 ${seleccion ? "text-muted-foreground hover:text-foreground" : "text-primary"}`,
-						children: "Valle del Cauca"
-					}), seleccion && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						"aria-hidden": true,
-						className: "text-muted-foreground",
-						children: "›"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						className: "max-w-[10rem] truncate text-foreground/90",
-						children: seleccion
-					})] })]
-				})]
+						onClick: onToggleOtras,
+						"aria-pressed": mostrarOtras,
+						"aria-label": mostrarOtras ? "Ocultar Otras ayudas en el mapa" : "Mostrar Otras ayudas en el mapa",
+						className: `pointer-events-auto flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-sm backdrop-blur transition-colors hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7A4C7] md:text-sm ${mostrarOtras ? "border-[#C35E9A] bg-[#C35E9A] text-white" : "border-[#C35E9A] bg-surface/95 text-foreground hover:bg-[#FFF0F6]"}`,
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("i", {
+								"aria-hidden": true,
+								className: `block size-2.5 shrink-0 rounded-full ${mostrarOtras ? "bg-white" : "bg-[#C35E9A]"}`
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Otras ayudas" }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: `rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${mostrarOtras ? "bg-white text-[#743454]" : "bg-[#F7D8E7] text-[#743454]"}`,
+								children: mostrarOtras ? "Ocultar" : "Ver"
+							})
+						]
+					}),
+					mostrarOtras && !hayOtras && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						role: "status",
+						className: "pointer-events-auto max-w-xs rounded-xl border border-border bg-surface/95 px-3 py-2 text-xs leading-5 text-foreground shadow-sm backdrop-blur",
+						children: "No hay receptores con municipio identificado para mostrar."
+					})
+				]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 				type: "button",
@@ -35108,7 +35236,7 @@ function BarraSuperior({ seleccion, onReiniciar, onTodo, origenVisible, conPunto
 						"aria-hidden": true,
 						className: "block size-2.5 shrink-0 rounded-full",
 						style: { background: COLOR_ORIGEN }
-					}), "Cali: centro de acopio y punto de distribución"]
+					}), "Cali: centro de acopio"]
 				}), conPuntos && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 					className: "flex items-center gap-2",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("i", {
@@ -35245,6 +35373,47 @@ function Boton({ activo, onClick, children, deshabilitado = false, titulo }) {
 		children
 	});
 }
+function DetalleOtras({ grupo }) {
+	const destinos = grupo.destinos.filter((destino) => destino.toneladas > 0);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "space-y-4 px-4 pb-6 pt-3 text-foreground",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", {
+				className: "block text-4xl font-extrabold leading-none tabular-nums text-white",
+				children: toneladas(grupo.toneladas)
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "mt-1 block text-sm text-[#A8CFE2]",
+				children: "Otras ayudas reportadas para receptores ubicados aquí"
+			})] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "rounded-lg bg-white/[0.06] px-3.5 py-3 text-sm leading-6 text-[#D6EAF4]",
+				children: "La ubicación corresponde al municipio reportado del receptor. No confirma el lugar de distribución y estas toneladas no se suman a las entregas directas del municipio."
+			}),
+			destinos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
+				className: "text-xs font-bold uppercase tracking-[0.14em] text-[#22ABE2]",
+				children: "Receptores reportados"
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "mt-2 space-y-3",
+				children: destinos.map((destino) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+					className: "border-b border-white/10 pb-2 last:border-0",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-baseline justify-between gap-3 text-sm",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "min-w-0 truncate",
+							children: destino.nombre
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", {
+							className: "shrink-0 tabular-nums",
+							children: toneladas(destino.toneladas)
+						})]
+					}), destino.grupo && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "mt-1 block text-xs text-[#A8CFE2]",
+						children: destino.grupo
+					})]
+				}, `${destino.nombre}-${destino.grupo ?? ""}`))
+			})] })
+		]
+	});
+}
 /** El detalle de un municipio: lo que recibió, qué, y cuándo. */
 function DetalleMunicipio({ municipio: m, esPunto, esCali }) {
 	const categorias = m.categorias.filter((c) => c.toneladas > 0);
@@ -35264,7 +35433,7 @@ function DetalleMunicipio({ municipio: m, esPunto, esCali }) {
 				style: { borderLeftColor: COLOR_ORIGEN },
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
 					className: "text-xs font-bold uppercase tracking-[0.14em] text-[#7FA8F5]",
-					children: "Centro de acopio y punto de distribución"
+					children: "Centro de acopio"
 				})
 			}),
 			esPunto && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", {
@@ -35372,7 +35541,7 @@ function ComoLeer({ onCerrar }) {
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("i", {
 								className: "mt-1.5 block size-3 shrink-0 rounded-full",
 								style: { background: COLOR_ORIGEN }
-							}), "Cali: centro de acopio y punto de distribución"]
+							}), "Cali: centro de acopio"]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
 							className: "flex items-start gap-2",

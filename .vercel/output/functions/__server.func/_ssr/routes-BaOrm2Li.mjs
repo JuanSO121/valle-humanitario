@@ -1,7 +1,7 @@
 import { r as __toESM } from "../_runtime.mjs";
 import { a as require_react, i as require_jsx_runtime, r as useQueryClient, t as useQuery } from "../_libs/react+tanstack__react-query.mjs";
 import { C as ArrowUp, S as BedDouble, _ as Droplets, a as Search, b as ChevronLeft, c as Package, d as MapPin, f as House, g as ExternalLink, h as FilePenLine, i as ShieldCheck, l as Menu, m as FileText, n as Warehouse, p as HandHeart, r as Shirt, s as PawPrint, t as X, u as Map$1, v as CookingPot, w as Apple, x as ChevronDown } from "../_libs/lucide-react.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-r_HrHrHY.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-BaOrm2Li.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var __defProp = Object.defineProperty;
@@ -452,9 +452,7 @@ var usarProxy = {
 	"TSS_DISABLE_CSRF_MIDDLEWARE_WARNING": "false",
 	"TSS_INLINE_CSS_ENABLED": "false",
 	"TSS_ROUTER_BASEPATH": "",
-	"TSS_SERVER_FN_BASE": "/_serverFn/",
-	"VITE_TABLERO_FIXTURE": "0",
-	"VITE_TABLERO_V2_API_URL": "https://script.google.com/macros/s/AKfycbyGWIpjsiLmnDC6GPMusHJnAVi6F_ndtb_lnF_doLFti3ic2xYU72DyFqk5Yk7TsFS0/exec"
+	"TSS_SERVER_FN_BASE": "/_serverFn/"
 }["VITE_AYUDAS_PROXY"] !== "0";
 var urlDirecta = {
 	"BASE_URL": "/",
@@ -468,9 +466,7 @@ var urlDirecta = {
 	"TSS_DISABLE_CSRF_MIDDLEWARE_WARNING": "false",
 	"TSS_INLINE_CSS_ENABLED": "false",
 	"TSS_ROUTER_BASEPATH": "",
-	"TSS_SERVER_FN_BASE": "/_serverFn/",
-	"VITE_TABLERO_FIXTURE": "0",
-	"VITE_TABLERO_V2_API_URL": "https://script.google.com/macros/s/AKfycbyGWIpjsiLmnDC6GPMusHJnAVi6F_ndtb_lnF_doLFti3ic2xYU72DyFqk5Yk7TsFS0/exec"
+	"TSS_SERVER_FN_BASE": "/_serverFn/"
 }["VITE_TABLERO_V2_API_URL"];
 if (!usarProxy && !urlDirecta) throw new Error("VITE_AYUDAS_PROXY=0 exige VITE_TABLERO_V2_API_URL: configurá la URL /exec del Web App en tu .env.");
 var ayudasApiRepository = new AyudasApiRepository(usarProxy ? URL_PROXY : urlDirecta);
@@ -895,9 +891,9 @@ var OSCURO = {
 * dentro de la sección— la pieza deja de leerse como sistema y parece
 * una tarjeta suelta en medio de la página.
 */
-function Banda({ tono = "hueso", className = "", primera = false, children }) {
+function Banda({ tono = "hueso", className = "", primera = false, compact = false, children }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-		className: `${FONDO[tono]} px-4 py-12 sm:px-6 sm:py-14 md:px-10 ${primera ? "max-md:pt-20" : ""} ${className}`,
+		className: `${FONDO[tono]} px-4 ${compact ? "py-6 sm:py-8" : "py-12 sm:py-14"} sm:px-6 md:px-10 ${primera ? "max-md:pt-20" : ""} ${className}`,
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 			className: "mx-auto max-w-6xl",
 			children
@@ -1345,10 +1341,9 @@ for (const [a, b] of NAME_ALIASES) {
 /**
 * MunicipiosSection.tsx — "¿Cuánta ayuda recibió cada municipio?"
 * -----------------------------------------------------------------------
-* Tres bandas, como el resto de las piezas de la campaña: el titular sobre
-* cyan, el rótulo sobre azul y el selector de los 42 municipios sobre crema,
-* con su buscador y sus filtros por zona; al final, la mini sección «Otras
-* ayudas humanitarias».
+* Tres bandas, como el resto de las piezas de la campaña: titular cyan,
+* rótulo azul y, sobre crema, pestañas para entregas municipales u Otras
+* ayudas humanitarias, con buscador y filtros por zona.
 *
 * POR QUÉ UN SELECTOR Y NO UNA GALERÍA DE FICHAS
 *
@@ -1390,7 +1385,7 @@ var COLOR_ZONA = {
 /** La franja azul con el rótulo de un bloque. */
 function BandaRotulo({ children }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-		className: "bg-[#0079C1] px-4 py-7 sm:px-6 md:px-10",
+		className: "bg-[#0079C1] px-4 py-5 sm:px-6 sm:py-6 md:px-10",
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
 			className: "vc-rotulo mx-auto max-w-6xl text-[clamp(1.5rem,3.6vw,2.5rem)] text-white",
 			children
@@ -1399,15 +1394,21 @@ function BandaRotulo({ children }) {
 }
 function MunicipiosSection() {
 	const { data, isPending } = useMunicipios();
+	const { data: otrasData, isPending: otrasPending } = useOtras();
 	if (isPending) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cargando, {
 		id: "municipios",
 		className: "min-h-dvh bg-[#FBF8C6]",
 		texto: "Cargando los municipios…"
 	});
 	if (!data || !data.disponible || data.municipios.length === 0) return null;
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Contenido, { municipios: data.municipios });
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Contenido, {
+		municipios: data.municipios,
+		otras: otrasData?.disponible ? otrasData : null,
+		otrasPending
+	});
 }
-function Contenido({ municipios }) {
+function Contenido({ municipios, otras, otrasPending }) {
+	const [vista, setVista] = (0, import_react.useState)("municipios");
 	const [busqueda, setBusqueda] = (0, import_react.useState)("");
 	const [zona, setZona] = (0, import_react.useState)(null);
 	const [abierto, setAbierto] = (0, import_react.useState)(null);
@@ -1462,20 +1463,58 @@ function Contenido({ municipios }) {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Banda, {
 				tono: "cyan",
 				primera: true,
+				compact: true,
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionTitle, {
 					tono: "cyan",
-					children: "¿Cuánta ayuda recibió cada municipio?"
+					children: vista === "municipios" ? "¿Cuánta ayuda recibió cada municipio?" : "Otras ayudas humanitarias por municipio"
 				})
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(BandaRotulo, { children: ["Los ", /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BandaRotulo, { children: vista === "municipios" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: ["Los ", /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 				className: "vc-resaltado",
 				children: [municipios.length, " municipios"]
-			})] }),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Banda, {
+			})] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: ["Otras ayudas ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "vc-resaltado",
+				children: "registradas en municipios"
+			})] }) }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Banda, {
 				tono: "crema",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				compact: true,
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#123E5C]/10 sm:p-5",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						role: "group",
+						"aria-label": "Ver tipo de ayuda",
+						className: "mb-4 flex flex-wrap gap-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							"aria-pressed": vista === "municipios",
+							onClick: () => setVista("municipios"),
+							className: `inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0079C1] ${vista === "municipios" ? "bg-[#0079C1] text-white shadow-md" : "bg-[#EAF7FC] text-[#35708F] hover:bg-[#DDF0FA]"}`,
+							children: ["Entregas municipales", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: `rounded-full px-2 py-0.5 text-xs ${vista === "municipios" ? "bg-[#005F99] text-white" : "bg-white text-[#0079C1]"}`,
+								children: municipios.length
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							"aria-pressed": vista === "otras",
+							onClick: () => {
+								setVista("otras");
+								setAbierto(null);
+							},
+							className: `inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C35E9A] ${vista === "otras" ? "bg-[#C35E9A] text-white shadow-md" : "bg-[#FFF0F6] text-[#743454] hover:bg-[#FBE5EF]"}`,
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("i", {
+									"aria-hidden": true,
+									className: `size-2.5 rounded-full ${vista === "otras" ? "bg-white" : "bg-[#C35E9A]"}`
+								}),
+								"Otras ayudas humanitarias",
+								otras && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: `rounded-full px-2 py-0.5 text-xs ${vista === "otras" ? "bg-[#A94D80] text-white" : "bg-white text-[#743454]"}`,
+									children: toneladas(otras.toneladas)
+								})
+							]
+						})]
+					}), vista === "municipios" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						role: "group",
 						"aria-label": "Filtrar por zona",
 						className: "-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden",
@@ -1526,8 +1565,8 @@ function Contenido({ municipios }) {
 							"aria-live": "polite",
 							children: visibles.length === municipios.length ? "" : `${visibles.length} de ${municipios.length} municipios`
 						})]
-					})]
-				}), visibles.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					})] })]
+				}), vista === "municipios" ? visibles.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "mt-6 rounded-lg border-2 border-dashed border-[#0079C1]/40 bg-white/60 p-10 text-center text-base text-[#35708F]",
 					children: "Ningún municipio coincide. Pruebe con otro nombre o quite el filtro de zona."
 				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
@@ -1545,7 +1584,11 @@ function Contenido({ municipios }) {
 						}, `detalle-${seleccionado.id}`));
 						return fila;
 					})
-				})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OtrasAyudas, {})]
+				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OtrasPorMunicipio, {
+					municipios,
+					otras,
+					isPending: otrasPending
+				})] })
 			})
 		]
 	});
@@ -1623,91 +1666,247 @@ function TarjetaDetalle({ municipio: m, onCerrar }) {
 		]
 	}) });
 }
-/**
-* La mini sección «Otras ayudas humanitarias»: lo entregado a fundaciones,
-* otros departamentos y otras entidades, que no es de ningún municipio. Las
-* demás rutas (municipios múltiples, puntos de distribución) están en el
-* balance, con el diseño de las rutas.
-*/
-function OtrasAyudas() {
-	const { data } = useOtras();
-	if (!data || !data.disponible) return null;
-	const porMunicipio = data.porMunicipio ?? [];
-	const porGrupo = data.porGrupo ?? [];
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
-		className: "vc-aparece mt-10 rounded-lg bg-[#123E5C] p-6 sm:p-8",
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-10",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "min-w-0",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-					className: "vc-titular text-[clamp(1.6rem,3.4vw,2.4rem)] leading-tight text-[#FBF8C6]",
+function OtrasPorMunicipio({ municipios, otras, isPending }) {
+	const [zona, setZona] = (0, import_react.useState)(null);
+	const [busqueda, setBusqueda] = (0, import_react.useState)("");
+	const [seleccion, setSeleccion] = (0, import_react.useState)(null);
+	const detalleRef = (0, import_react.useRef)(null);
+	const [mostrarOtros, setMostrarOtros] = (0, import_react.useState)(false);
+	const otrosDetalleRef = (0, import_react.useRef)(null);
+	const porDane = (0, import_react.useMemo)(() => new Map(municipios.map((m) => [m.codigoDane, m])), [municipios]);
+	const porMunicipio = (0, import_react.useMemo)(() => (otras?.porMunicipio ?? []).flatMap((grupo) => {
+		if (!grupo.codigoDane) return [];
+		const municipio = porDane.get(grupo.codigoDane);
+		if (!municipio) return [];
+		return [{
+			...grupo,
+			nombre: municipio.nombre,
+			zona: municipio.zona
+		}];
+	}), [otras, porDane]);
+	const otros = (otras?.porMunicipio ?? []).find((grupo) => !grupo.codigoDane) ?? null;
+	const conteoZonas = (0, import_react.useMemo)(() => {
+		const conteo = /* @__PURE__ */ new Map();
+		for (const grupo of porMunicipio) conteo.set(grupo.zona, (conteo.get(grupo.zona) ?? 0) + 1);
+		return conteo;
+	}, [porMunicipio]);
+	const q = normMunicipalityName(busqueda);
+	const visibles = (0, import_react.useMemo)(() => porMunicipio.filter((grupo) => (zona === null || grupo.zona === zona) && (q === "" || normMunicipalityName(grupo.nombre).includes(q))), [
+		porMunicipio,
+		zona,
+		q
+	]);
+	const elegido = porMunicipio.find((grupo) => grupo.codigoDane === seleccion) ?? null;
+	useCentrarAlAbrir(detalleRef, elegido?.codigoDane ?? "");
+	useCentrarAlAbrir(otrosDetalleRef, mostrarOtros ? "otros" : "");
+	(0, import_react.useEffect)(() => {
+		if (seleccion && !visibles.some((grupo) => grupo.codigoDane === seleccion)) setSeleccion(null);
+	}, [seleccion, visibles]);
+	if (isPending && !otras) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cargando, {
+		className: "min-h-40",
+		texto: "Cargando otras ayudas…"
+	});
+	if (!otras) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+		className: "mt-4 rounded-lg border-2 border-dashed border-[#C35E9A]/40 bg-white/70 p-8 text-center text-base text-[#743454]",
+		children: "No fue posible cargar el detalle de Otras ayudas."
+	});
+	const zonas = [{
+		valor: null,
+		etiqueta: "Todas las zonas",
+		cantidad: porMunicipio.length
+	}, ...ZONAS.map((z) => ({
+		valor: z,
+		etiqueta: z,
+		cantidad: conteoZonas.get(z) ?? 0
+	}))];
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "mt-4",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex flex-col gap-4 rounded-2xl bg-[#123E5C] p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-6",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+					className: "vc-titular text-2xl leading-tight text-[#FBF8C6]",
 					children: "Otras ayudas humanitarias"
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-					className: "mt-2 max-w-xl text-base leading-7 text-[#CFEAF7]",
-					children: "Ayudas entregadas a entidades y organizaciones. Siguen en esta categoría; aquí también puedes ver dónde están sus receptores."
+					className: "mt-2 max-w-2xl text-sm leading-6 text-[#D8EAF3]",
+					children: "Ayudas entregadas a fundaciones, organizaciones, entidades y otros departamentos."
+				})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "shrink-0 sm:text-right",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", {
+						className: "block text-3xl font-extrabold leading-none tabular-nums text-[#FBF8C6]",
+						children: toneladas(otras.toneladas)
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "mt-1 block text-sm text-[#C9E4F2]",
+						children: "toneladas aproximadas"
+					})]
 				})]
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "shrink-0 sm:text-right",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", {
-					className: "block text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold leading-none tabular-nums text-[#FBF8C6]",
-					children: toneladas(data.toneladas)
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-					className: "mt-1.5 block text-base text-[#C9E4F2]",
-					children: "toneladas aproximadas"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mt-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#123E5C]/10 sm:p-5",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					role: "group",
+					"aria-label": "Filtrar otras ayudas por zona",
+					className: "-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden",
+					children: zonas.map((f) => {
+						const activo = zona === f.valor;
+						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setZona(activo ? null : f.valor),
+							"aria-pressed": activo,
+							className: `inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C35E9A] ${activo ? "bg-[#C35E9A] text-white shadow-md" : "bg-[#FFF0F6] text-[#743454] hover:bg-[#FBE5EF]"}`,
+							children: [
+								f.valor && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("i", {
+									"aria-hidden": true,
+									className: "block size-2.5 rounded-full ring-2 ring-white/70",
+									style: { background: COLOR_ZONA[f.valor] }
+								}),
+								f.etiqueta,
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: `rounded-full px-2 py-0.5 text-xs font-bold ${activo ? "bg-[#A94D80] text-white" : "bg-white text-[#743454]"}`,
+									children: f.cantidad
+								})
+							]
+						}, f.etiqueta);
+					})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "mt-3 flex flex-col gap-3 sm:flex-row sm:items-center",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+						className: "relative block min-w-0 flex-1",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "sr-only",
+								children: "Buscar municipio"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, {
+								"aria-hidden": true,
+								className: "pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#8FAABC]"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "search",
+								value: busqueda,
+								onChange: (event) => setBusqueda(event.target.value),
+								placeholder: "Buscar municipio…",
+								className: "min-h-11 w-full rounded-lg border-2 border-transparent bg-[#F2FAFD] py-3 pl-11 pr-4 text-base text-[#123E5C] outline-none transition placeholder:text-[#587890] focus:border-[#C35E9A]"
+							})
+						]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "shrink-0 text-sm font-semibold text-[#743454] sm:text-right",
+						"aria-live": "polite",
+						children: visibles.length === porMunicipio.length ? "" : `${visibles.length} de ${porMunicipio.length} municipios`
+					})]
 				})]
-			})]
-		}), (porMunicipio.length > 0 || porGrupo.length > 0) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "mt-7 grid gap-6 border-t border-white/20 pt-6 md:grid-cols-2",
-			children: [porMunicipio.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-				"aria-labelledby": "otras-por-municipio",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
-					id: "otras-por-municipio",
-					className: "text-lg font-bold text-[#FBF8C6]",
-					children: "Municipio donde está el receptor"
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
-					className: "mt-3 space-y-2",
-					children: porMunicipio.map((municipio) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
-						className: "rounded-md bg-white/5 px-3 py-2 text-[#CFEAF7]",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("details", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("summary", {
-							className: "flex cursor-pointer list-none items-baseline justify-between gap-3",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "font-semibold",
-								children: municipio.nombre
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+			}),
+			visibles.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-4 rounded-lg border-2 border-dashed border-[#C35E9A]/40 bg-white/60 p-8 text-center text-base text-[#743454]",
+				children: "Ningún municipio coincide con la búsqueda o la zona elegida."
+			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "mt-4 grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr))]",
+				children: visibles.map((grupo) => {
+					const activo = seleccion === grupo.codigoDane;
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => setSeleccion((actual) => actual === grupo.codigoDane ? null : grupo.codigoDane),
+						"aria-pressed": activo,
+						className: `flex min-h-12 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-semibold ring-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C35E9A] ${activo ? "bg-[#C35E9A] text-white ring-[#C35E9A]" : "bg-white text-[#123E5C] ring-[#123E5C]/10 hover:bg-[#FFF0F6] hover:ring-[#C35E9A]/50"}`,
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("i", {
+								"aria-hidden": true,
+								className: "block size-2.5 shrink-0 rounded-full ring-2 ring-white/70",
+								style: { background: COLOR_ZONA[grupo.zona] }
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "min-w-0 flex-1 break-words leading-tight",
+								children: grupo.nombre
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", {
 								className: "shrink-0 tabular-nums",
-								children: [toneladas(municipio.toneladas), " t"]
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
-							className: "mt-2 space-y-1 border-l border-white/25 pl-3 text-sm",
-							children: municipio.destinos.map((destino) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
-								className: "flex justify-between gap-3",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: destino.nombre }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "shrink-0 tabular-nums",
-									children: [toneladas(destino.toneladas), " t"]
-								})]
-							}, destino.nombre))
-						})] })
-					}, municipio.codigoDane ?? "sin-ubicar"))
-				})]
-			}), porGrupo.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-				"aria-labelledby": "otras-por-grupo",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
-					id: "otras-por-grupo",
-					className: "text-lg font-bold text-[#FBF8C6]",
-					children: "Tipo de receptor"
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
-					className: "mt-3 space-y-2",
-					children: porGrupo.map((grupo) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
-						className: "flex justify-between gap-3 rounded-md bg-white/5 px-3 py-2 text-[#CFEAF7]",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: grupo.nombre }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "shrink-0 tabular-nums",
-							children: [toneladas(grupo.toneladas), " t"]
+								children: toneladas(grupo.toneladas)
+							})
+						]
+					}) }, grupo.codigoDane);
+				})
+			}),
+			elegido && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				ref: detalleRef,
+				className: "vc-aparece mt-4 rounded-xl bg-[#123E5C] p-5 text-white sm:p-6",
+				"aria-label": `Otras ayudas en ${elegido.nombre}`,
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex flex-wrap items-start justify-between gap-3",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+							className: "text-xs font-bold uppercase tracking-[0.14em] text-[#E9A0C0]",
+							children: ["Otras ayudas · Zona ", elegido.zona]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+							className: "mt-1 text-2xl font-bold text-[#FBF8C6]",
+							children: elegido.nombre
+						})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", {
+							className: "text-2xl font-extrabold tabular-nums",
+							children: toneladas(elegido.toneladas)
 						})]
-					}, grupo.nombre))
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "mt-2 text-sm text-[#C9E4F2]",
+						children: [
+							elegido.destinos.length,
+							" ",
+							elegido.destinos.length === 1 ? "ayuda registrada" : "ayudas registradas",
+							" para este municipio."
+						]
+					}),
+					elegido.destinos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+						className: "mt-4 divide-y divide-white/10",
+						children: elegido.destinos.map((destino) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+							className: "flex flex-wrap items-center justify-between gap-2 py-2 text-sm",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [destino.nombre, destino.grupo ? ` · ${destino.grupo}` : ""] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", {
+								className: "shrink-0 tabular-nums",
+								children: toneladas(destino.toneladas)
+							})]
+						}, `${destino.nombre}-${destino.grupo ?? ""}`))
+					})
+				]
+			}),
+			otros && otros.toneladas > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mt-4 rounded-xl border border-[#E8B5CC] bg-[#FFF4F8] p-4 text-[#743454] sm:px-5",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					"aria-expanded": mostrarOtros,
+					"aria-controls": "detalle-otras-ayudas",
+					onClick: () => setMostrarOtros((abierto) => !abierto),
+					className: "flex min-h-11 w-full items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C35E9A]",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+							className: "flex-1 text-xl font-semibold sm:text-2xl",
+							children: "OTROS"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", {
+							className: "shrink-0 text-xl font-extrabold tabular-nums",
+							children: toneladas(otros.toneladas)
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "shrink-0 text-sm underline underline-offset-2",
+							children: mostrarOtros ? "Ocultar" : "Ver"
+						})
+					]
+				}), mostrarOtros && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					id: "detalle-otras-ayudas",
+					ref: otrosDetalleRef,
+					className: "vc-aparece mt-3 border-t border-[#E8B5CC] pt-3",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+						className: "divide-y divide-[#E8B5CC]/60",
+						children: otros.destinos.map((destino) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+							className: "flex flex-wrap items-center justify-between gap-2 py-2 text-sm",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [destino.nombre, destino.grupo && destino.grupo !== "Sin identificar" && destino.grupo !== "Sin grupo" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "ml-2 text-xs text-[#8A536C]",
+								children: destino.grupo
+							})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", {
+								className: "shrink-0 tabular-nums",
+								children: toneladas(destino.toneladas)
+							})]
+						}, `${destino.nombre}-${destino.grupo ?? ""}`))
+					})
 				})]
-			})]
-		})]
+			})
+		]
 	});
 }
 /**
@@ -1890,7 +2089,7 @@ function Fila({ categoria: c, indice, abierta, controla, onToggle }) {
 * cliente dibujan los dos el marcador de carga.
 * -----------------------------------------------------------------------
 */
-var cargarMapa = () => import("./MapaToneladas-DJgvZsyJ.mjs");
+var cargarMapa = () => import("./MapaToneladas-0gK5370g.mjs");
 var Mapa = (0, import_react.lazy)(() => cargarMapa().then((modulo) => ({ default: modulo.MapaToneladas })));
 /** Cuánto antes de llegar se monta. Un poco más de una pantalla. */
 var MARGEN_ANTICIPADO = "800px 0px";
@@ -2623,4 +2822,4 @@ function StoryPage() {
 var routes_exports = /* @__PURE__ */ __exportAll({ component: () => SplitComponent });
 var SplitComponent = StoryPage;
 //#endregion
-export { useMunicipios as i, colorDeGrupo as n, toneladas as r, routes_exports as t };
+export { useOtras as a, useMunicipios as i, colorDeGrupo as n, toneladas as r, routes_exports as t };

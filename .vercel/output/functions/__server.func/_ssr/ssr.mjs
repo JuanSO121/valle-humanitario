@@ -198,9 +198,7 @@ function urlDelWebApp(env) {
 		"TSS_DISABLE_CSRF_MIDDLEWARE_WARNING": "false",
 		"TSS_INLINE_CSS_ENABLED": "false",
 		"TSS_ROUTER_BASEPATH": "",
-		"TSS_SERVER_FN_BASE": "/_serverFn/",
-		"VITE_TABLERO_FIXTURE": "0",
-		"VITE_TABLERO_V2_API_URL": "https://script.google.com/macros/s/AKfycbyGWIpjsiLmnDC6GPMusHJnAVi6F_ndtb_lnF_doLFti3ic2xYU72DyFqk5Yk7TsFS0/exec"
+		"TSS_SERVER_FN_BASE": "/_serverFn/"
 	}["VITE_TABLERO_V2_API_URL"];
 	return typeof vite === "string" && vite ? vite : null;
 }
@@ -574,7 +572,7 @@ async function manejarAdmin(request, env) {
 }
 var serverEntryPromise;
 async function getServerEntry() {
-	if (!serverEntryPromise) serverEntryPromise = import("./server-BllHiOOT.mjs").then((n) => n.t).then((m) => m.default ?? m);
+	if (!serverEntryPromise) serverEntryPromise = import("./server-CNYUf1u5.mjs").then((n) => n.t).then((m) => m.default ?? m);
 	return serverEntryPromise;
 }
 async function normalizeCatastrophicSsrResponse(response) {
