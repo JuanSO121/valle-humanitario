@@ -660,18 +660,18 @@ function OtrasPorMunicipio({
               ref={sinMunicipioRef}
               className="vc-aparece mt-3 border-t border-[#E8B5CC] pt-3"
             >
-              <ul className="divide-y divide-[#E8B5CC]/60">
+              <ul className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))]">
                 {sinMunicipio.destinos.map((destino) => (
                   <li
                     key={`${destino.nombre}-${destino.grupo ?? ""}`}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                    className="flex min-h-11 items-baseline justify-between gap-3 rounded-md bg-white/70 px-3 py-2 text-sm ring-1 ring-[#E8B5CC]/70"
                   >
-                    <span>
-                      {destino.nombre}
+                    <span className="min-w-0">
+                      <span className="block font-semibold leading-snug">{destino.nombre}</span>
                       {destino.grupo &&
                         destino.grupo !== "Sin identificar" &&
                         destino.grupo !== "Sin grupo" && (
-                          <span className="ml-2 text-xs text-[#8A536C]">{destino.grupo}</span>
+                          <span className="mt-0.5 block text-xs text-[#8A536C]">{destino.grupo}</span>
                         )}
                     </span>
                     <b className="shrink-0 tabular-nums">{toneladas(destino.toneladas)}</b>
@@ -746,9 +746,7 @@ function DetalleOtrasMunicipio({
       className="vc-aparece col-span-full"
       aria-label={`Otras ayudas con receptor en ${grupo.nombre}`}
     >
-      {/* Misma tarjeta que el detalle de entregas municipales: cierre arriba a
-          la derecha, zona, nombre, cifra y luego la lista. */}
-      <div className="relative rounded-lg bg-[#123E5C] px-5 py-5 sm:px-6">
+      <div className="relative rounded-lg bg-[#123E5C] px-4 py-4 sm:px-5 sm:py-5">
         <button
           type="button"
           onClick={onCerrar}
@@ -758,42 +756,44 @@ function DetalleOtrasMunicipio({
           <X aria-hidden className="size-5" />
         </button>
 
-        <p className="text-[13px] font-extrabold uppercase tracking-[0.18em] text-[#E9A0C0]">
-          Otras ayudas · Zona {grupo.zona}
-        </p>
-        <h4 className="vc-titular mt-1 pr-10 text-[clamp(1.5rem,3.4vw,2.2rem)] leading-tight text-[#FBF8C6]">
-          {grupo.nombre}
-        </h4>
-
-        <div className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-1">
-          <b className="text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold leading-none tabular-nums text-[#FBF8C6]">
-            {toneladas(grupo.toneladas)}
-          </b>
-          <span className="text-base text-[#C9E4F2]">toneladas aproximadas</span>
+        {/* Cabecera en dos columnas: título a la izquierda, cifra a la derecha. */}
+        <div className="flex flex-col gap-3 pr-10 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+          <div className="min-w-0">
+            <p className="text-[12px] font-extrabold uppercase tracking-[0.18em] text-[#E9A0C0]">
+              Otras ayudas · Zona {grupo.zona}
+            </p>
+            <h4 className="vc-titular mt-1 text-[clamp(1.35rem,2.8vw,1.9rem)] leading-tight text-[#FBF8C6]">
+              {grupo.nombre}
+            </h4>
+            <p className="mt-2 text-sm leading-5 text-[#C9E4F2]">
+              {receptores.length}{" "}
+              {receptores.length === 1 ? "receptor" : "receptores"} en este municipio.{" "}
+              <span className="font-semibold text-[#FBF8C6]">No suman al total oficial.</span>
+            </p>
+          </div>
+          <div className="shrink-0 sm:text-right">
+            <b className="block text-[clamp(1.75rem,3.5vw,2.4rem)] font-extrabold leading-none tabular-nums text-[#FBF8C6]">
+              {toneladas(grupo.toneladas)}
+            </b>
+            <span className="mt-1 block text-xs text-[#C9E4F2]">toneladas aprox.</span>
+          </div>
         </div>
 
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-[#C9E4F2]">
-          {receptores.length}{" "}
-          {receptores.length === 1 ? "receptor" : "receptores"} con ubicación en este
-          municipio.{" "}
-          <span className="font-semibold text-[#FBF8C6]">
-            No se suman a las entregas municipales.
-          </span>
-        </p>
-
         {receptores.length > 0 && (
-          <ul className="mt-4 divide-y divide-white/10 border-t border-white/10">
+          <ul className="mt-4 grid gap-2 border-t border-white/10 pt-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))]">
             {receptores.map((destino) => (
               <li
                 key={`${destino.nombre}-${destino.grupo ?? ""}`}
-                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm"
+                className="flex min-h-12 items-baseline justify-between gap-3 rounded-md bg-white/[0.06] px-3 py-2.5 text-sm ring-1 ring-white/10"
               >
                 <span className="min-w-0">
-                  <span className="font-semibold text-white">{destino.etiqueta}</span>
+                  <span className="block font-semibold leading-snug text-white">
+                    {destino.etiqueta}
+                  </span>
                   {destino.grupo &&
                     destino.grupo !== "Sin identificar" &&
                     destino.grupo !== "Sin grupo" && (
-                      <span className="mt-0.5 block text-xs text-[#A8CFE2]">
+                      <span className="mt-0.5 block text-xs leading-snug text-[#A8CFE2]">
                         {destino.grupo}
                       </span>
                     )}
