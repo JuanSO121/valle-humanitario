@@ -328,7 +328,9 @@ function Mapa({ municipios, otras }: { municipios: Municipio[]; otras: OtrasResp
       },
     });
     mapaRef.current = map;
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-left");
+    // Abajo a la derecha: a la izquierda vive el panel de zona/líneas y
+    // los +/- quedaban pegados o tapados por ese bloque.
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
 
     // Si la persona mueve el mapa, su vista se respeta. Si no, al cambiar el
     // tamaño del contenedor (la barra del navegador del celular que se esconde,
@@ -1145,13 +1147,20 @@ function PanelControles({
 }) {
   return (
     <aside
-      className={`pointer-events-auto z-10 w-[20rem] max-w-full rounded-lg border border-border bg-surface/95 p-3 shadow-lg backdrop-blur ${
+      className={`pointer-events-auto z-10 max-w-full rounded-xl border border-border bg-surface/95 p-2.5 shadow-lg backdrop-blur ${
         enLinea
           ? "w-full"
-          : "absolute bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 max-h-[52dvh] overflow-y-auto"
+          : "absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 w-[min(22rem,calc(100%-2rem))]"
       }`}
     >
-      <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por zona">
+      {/* Tres columnas: con 5 opciones (Todas + 4 zonas) quedan 3 arriba y
+          2 abajo del mismo ancho. Antes era flex-wrap y «Sur» quedaba sola
+          bajo una fila de cuatro, como un botón suelto. */}
+      <div
+        className="grid grid-cols-3 gap-1 rounded-lg bg-background/70 p-1"
+        role="group"
+        aria-label="Filtrar por zona"
+      >
         {(["todas", ...zonas] as FiltroZona[]).map((z) => (
           <Boton key={z} activo={zona === z} onClick={() => setZona(z)}>
             {z === "todas" ? "Todas" : z}
@@ -1160,7 +1169,7 @@ function PanelControles({
       </div>
 
       <div
-        className="mt-2 grid grid-cols-2 gap-1 rounded-md bg-background/70 p-1"
+        className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-background/70 p-1"
         role="group"
         aria-label="Líneas de entrega"
       >
@@ -1195,9 +1204,9 @@ function Boton({
       disabled={deshabilitado}
       title={titulo}
       aria-pressed={activo}
-      className={`min-h-11 rounded px-2 py-1.5 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0 ${
+      className={`min-h-11 w-full rounded-md px-2 py-2 text-center text-[12px] font-semibold leading-tight transition disabled:cursor-not-allowed disabled:opacity-40 md:min-h-9 md:text-[13px] ${
         activo
-          ? "bg-primary text-primary-foreground"
+          ? "bg-primary text-primary-foreground shadow-sm"
           : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"
       }`}
     >

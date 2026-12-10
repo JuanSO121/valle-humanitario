@@ -156,7 +156,7 @@ function Contenido({
         <SectionTitle tono="cyan">
           {vista === "municipios"
             ? "¿Cuánta ayuda recibió cada municipio?"
-            : "Otras ayudas humanitarias por municipio"}
+            : "¿Dónde se registraron otras ayudas?"}
         </SectionTitle>
       </Banda>
 
@@ -164,7 +164,10 @@ function Contenido({
         {vista === "municipios" ? (
           <>Los <span className="vc-resaltado">{municipios.length} municipios</span></>
         ) : (
-          <>Otras ayudas <span className="vc-resaltado">registradas en municipios</span></>
+          <>
+            Fundaciones, entidades y otros ·{" "}
+            <span className="vc-resaltado">no suman a las entregas municipales</span>
+          </>
         )}
       </BandaRotulo>
 
@@ -405,7 +408,10 @@ function TarjetaDetalle({
   );
 }
 
-/** Desglose de Otras ayudas por municipio del receptor; sin municipio queda en «Otros». */
+/**
+ * Desglose de Otras ayudas por municipio del receptor.
+ * Sin código DANE queda en «Sin municipio identificado» (antes «OTROS»).
+ */
 type OtrasMunicipio = NonNullable<OtrasResponse["porMunicipio"]>[number] & {
   zona: Zona;
 };
@@ -422,20 +428,23 @@ function OtrasPorMunicipio({
   const [zona, setZona] = useState<Zona | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [seleccion, setSeleccion] = useState<string | null>(null);
-  const detalleRef = useRef<HTMLElement>(null);
-  const [mostrarOtros, setMostrarOtros] = useState(false);
-  const otrosDetalleRef = useRef<HTMLDivElement>(null);
+  const [mostrarSinMunicipio, setMostrarSinMunicipio] = useState(false);
+  const sinMunicipioRef = useRef<HTMLDivElement>(null);
+  const rejilla = useRef<HTMLUListElement>(null);
+  const [columnas, setColumnas] = useState(1);
+
   const porDane = useMemo(() => new Map(municipios.map((m) => [m.codigoDane, m])), [municipios]);
   const porMunicipio = useMemo<OtrasMunicipio[]>(
-    () => (otras?.porMunicipio ?? []).flatMap((grupo) => {
-      if (!grupo.codigoDane) return [];
-      const municipio = porDane.get(grupo.codigoDane);
-      if (!municipio) return [];
-      return [{ ...grupo, nombre: municipio.nombre, zona: municipio.zona }];
-    }),
+    () =>
+      (otras?.porMunicipio ?? []).flatMap((grupo) => {
+        if (!grupo.codigoDane) return [];
+        const municipio = porDane.get(grupo.codigoDane);
+        if (!municipio) return [];
+        return [{ ...grupo, nombre: municipio.nombre, zona: municipio.zona }];
+      }),
     [otras, porDane],
   );
-  const otros = (otras?.porMunicipio ?? []).find((grupo) => !grupo.codigoDane) ?? null;
+  const sinMunicipio = (otras?.porMunicipio ?? []).find((grupo) => !grupo.codigoDane) ?? null;
   const conteoZonas = useMemo(() => {
     const conteo = new Map<Zona, number>();
     for (const grupo of porMunicipio) conteo.set(grupo.zona, (conteo.get(grupo.zona) ?? 0) + 1);
@@ -443,20 +452,34 @@ function OtrasPorMunicipio({
   }, [porMunicipio]);
   const q = normMunicipalityName(busqueda);
   const visibles = useMemo(
-    () => porMunicipio.filter(
-      (grupo) => (zona === null || grupo.zona === zona) &&
-        (q === "" || normMunicipalityName(grupo.nombre).includes(q)),
-    ),
+    () =>
+      porMunicipio.filter(
+        (grupo) =>
+          (zona === null || grupo.zona === zona) &&
+          (q === "" || normMunicipalityName(grupo.nombre).includes(q)),
+      ),
     [porMunicipio, zona, q],
   );
-  const elegido = porMunicipio.find((grupo) => grupo.codigoDane === seleccion) ?? null;
 
-  useCentrarAlAbrir(detalleRef, elegido?.codigoDane ?? "");
-  useCentrarAlAbrir(otrosDetalleRef, mostrarOtros ? "otros" : "");
+  const sinResultados = visibles.length === 0;
+  useEffect(() => {
+    const el = rejilla.current;
+    if (!el) return;
+    const medir = () => {
+      const n = getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length;
+      setColumnas(Math.max(1, n));
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [sinResultados]);
 
   useEffect(() => {
     if (seleccion && !visibles.some((grupo) => grupo.codigoDane === seleccion)) setSeleccion(null);
   }, [seleccion, visibles]);
+
+  useCentrarAlAbrir(sinMunicipioRef, mostrarSinMunicipio ? "sin-municipio" : "");
 
   if (isPending && !otras) {
     return <Cargando className="min-h-40" texto="Cargando otras ayudas…" />;
@@ -474,15 +497,24 @@ function OtrasPorMunicipio({
     ...ZONAS.map((z) => ({ valor: z, etiqueta: z, cantidad: conteoZonas.get(z) ?? 0 })),
   ];
 
+  const idxAbierto = seleccion === null ? -1 : visibles.findIndex((g) => g.codigoDane === seleccion);
+  const finDeFila =
+    idxAbierto < 0
+      ? -1
+      : Math.min(visibles.length - 1, (Math.floor(idxAbierto / columnas) + 1) * columnas - 1);
+  const elegido = idxAbierto < 0 ? null : (visibles[idxAbierto] ?? null);
+  const hayFiltro = zona !== null || q !== "";
+
   return (
     <div className="mt-4">
-      <div className="flex flex-col gap-4 rounded-2xl bg-[#123E5C] p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div>
-          <h3 className="vc-titular text-2xl leading-tight text-[#FBF8C6]">Otras ayudas humanitarias</h3>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#D8EAF3]">
-            Ayudas entregadas a fundaciones, organizaciones, entidades y otros departamentos.
-          </p>
-        </div>
+      {/* Resumen sin repetir el título de la sección: solo la cifra y el aviso. */}
+      <div className="flex flex-col gap-3 rounded-2xl bg-[#123E5C] px-5 py-4 text-white sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <p className="max-w-2xl text-sm leading-6 text-[#D8EAF3]">
+          Toneladas a fundaciones, organizaciones, entidades y otros departamentos.{" "}
+          <span className="font-semibold text-[#FBF8C6]">
+            No se suman a las entregas municipales del mapa ni de la pestaña de al lado.
+          </span>
+        </p>
         <div className="shrink-0 sm:text-right">
           <b className="block text-3xl font-extrabold leading-none tabular-nums text-[#FBF8C6]">
             {toneladas(otras.toneladas)}
@@ -508,10 +540,16 @@ function OtrasPorMunicipio({
                 className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C35E9A] ${activo ? "bg-[#C35E9A] text-white shadow-md" : "bg-[#FFF0F6] text-[#743454] hover:bg-[#FBE5EF]"}`}
               >
                 {f.valor && (
-                  <i aria-hidden className="block size-2.5 rounded-full ring-2 ring-white/70" style={{ background: COLOR_ZONA[f.valor] }} />
+                  <i
+                    aria-hidden
+                    className="block size-2.5 rounded-full ring-2 ring-white/70"
+                    style={{ background: COLOR_ZONA[f.valor] }}
+                  />
                 )}
                 {f.etiqueta}
-                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${activo ? "bg-[#A94D80] text-white" : "bg-white text-[#743454]"}`}>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-bold ${activo ? "bg-[#A94D80] text-white" : "bg-white text-[#743454]"}`}
+                >
                   {f.cantidad}
                 </span>
               </button>
@@ -520,96 +558,121 @@ function OtrasPorMunicipio({
         </div>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
           <label className="relative block min-w-0 flex-1">
-            <span className="sr-only">Buscar municipio</span>
-            <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#8FAABC]" />
+            <span className="sr-only">Buscar municipio del receptor</span>
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#8FAABC]"
+            />
             <input
               type="search"
               value={busqueda}
               onChange={(event) => setBusqueda(event.target.value)}
-              placeholder="Buscar municipio…"
+              placeholder="Buscar municipio del receptor…"
               className="min-h-11 w-full rounded-lg border-2 border-transparent bg-[#F2FAFD] py-3 pl-11 pr-4 text-base text-[#123E5C] outline-none transition placeholder:text-[#587890] focus:border-[#C35E9A]"
             />
           </label>
           <p className="shrink-0 text-sm font-semibold text-[#743454] sm:text-right" aria-live="polite">
-            {visibles.length === porMunicipio.length ? "" : `${visibles.length} de ${porMunicipio.length} municipios`}
+            {visibles.length === porMunicipio.length
+              ? ""
+              : `${visibles.length} de ${porMunicipio.length} municipios`}
           </p>
         </div>
       </div>
 
       {visibles.length === 0 ? (
         <p className="mt-4 rounded-lg border-2 border-dashed border-[#C35E9A]/40 bg-white/60 p-8 text-center text-base text-[#743454]">
-          Ningún municipio coincide con la búsqueda o la zona elegida.
+          {hayFiltro
+            ? "Ningún municipio coincide con la búsqueda o la zona elegida."
+            : porMunicipio.length === 0
+              ? "Aún no hay otras ayudas con un municipio identificado."
+              : "Ningún municipio coincide."}
         </p>
       ) : (
-        <ul className="mt-4 grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr))]">
-          {visibles.map((grupo) => {
+        <ul
+          ref={rejilla}
+          className="mt-4 grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr))]"
+        >
+          {visibles.flatMap((grupo, i) => {
             const activo = seleccion === grupo.codigoDane;
-            return (
+            const fila = [
               <li key={grupo.codigoDane}>
                 <button
                   type="button"
-                  onClick={() => setSeleccion((actual) => actual === grupo.codigoDane ? null : grupo.codigoDane)}
+                  onClick={() =>
+                    setSeleccion((actual) =>
+                      actual === grupo.codigoDane ? null : grupo.codigoDane,
+                    )
+                  }
                   aria-pressed={activo}
                   className={`flex min-h-12 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-semibold ring-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C35E9A] ${activo ? "bg-[#C35E9A] text-white ring-[#C35E9A]" : "bg-white text-[#123E5C] ring-[#123E5C]/10 hover:bg-[#FFF0F6] hover:ring-[#C35E9A]/50"}`}
                 >
-                  <i aria-hidden className="block size-2.5 shrink-0 rounded-full ring-2 ring-white/70" style={{ background: COLOR_ZONA[grupo.zona] }} />
+                  <i
+                    aria-hidden
+                    className="block size-2.5 shrink-0 rounded-full ring-2 ring-white/70"
+                    style={{ background: COLOR_ZONA[grupo.zona] }}
+                  />
                   <span className="min-w-0 flex-1 break-words leading-tight">{grupo.nombre}</span>
                   <b className="shrink-0 tabular-nums">{toneladas(grupo.toneladas)}</b>
                 </button>
-              </li>
-            );
+              </li>,
+            ];
+            if (i === finDeFila && elegido) {
+              fila.push(
+                <DetalleOtrasMunicipio
+                  key={`detalle-${elegido.codigoDane}`}
+                  grupo={elegido}
+                  onCerrar={() => setSeleccion(null)}
+                />,
+              );
+            }
+            return fila;
           })}
         </ul>
       )}
 
-      {elegido && (
-        <section ref={detalleRef} className="vc-aparece mt-4 rounded-xl bg-[#123E5C] p-5 text-white sm:p-6" aria-label={`Otras ayudas en ${elegido.nombre}`}>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#E9A0C0]">Otras ayudas · Zona {elegido.zona}</p>
-              <h3 className="mt-1 text-2xl font-bold text-[#FBF8C6]">{elegido.nombre}</h3>
-            </div>
-            <b className="text-2xl font-extrabold tabular-nums">{toneladas(elegido.toneladas)}</b>
-          </div>
-          <p className="mt-2 text-sm text-[#C9E4F2]">
-              {elegido.destinos.length} {elegido.destinos.length === 1 ? "ayuda registrada" : "ayudas registradas"} para este municipio.
-          </p>
-          {elegido.destinos.length > 0 && (
-            <ul className="mt-4 divide-y divide-white/10">
-              {elegido.destinos.map((destino) => (
-                <li key={`${destino.nombre}-${destino.grupo ?? ""}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                  <span>{destino.nombre}{destino.grupo ? ` · ${destino.grupo}` : ""}</span>
-                  <b className="shrink-0 tabular-nums">{toneladas(destino.toneladas)}</b>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {otros && otros.toneladas > 0 && (
+      {sinMunicipio && sinMunicipio.toneladas > 0 && (
         <div className="mt-4 rounded-xl border border-[#E8B5CC] bg-[#FFF4F8] p-4 text-[#743454] sm:px-5">
           <button
             type="button"
-            aria-expanded={mostrarOtros}
-            aria-controls="detalle-otras-ayudas"
-            onClick={() => setMostrarOtros((abierto) => !abierto)}
+            aria-expanded={mostrarSinMunicipio}
+            aria-controls="detalle-otras-sin-municipio"
+            onClick={() => setMostrarSinMunicipio((abierto) => !abierto)}
             className="flex min-h-11 w-full items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C35E9A]"
           >
-            <h3 className="flex-1 text-xl font-semibold sm:text-2xl">OTROS</h3>
-            <b className="shrink-0 text-xl font-extrabold tabular-nums">{toneladas(otros.toneladas)}</b>
-            <span className="shrink-0 text-sm underline underline-offset-2">{mostrarOtros ? "Ocultar" : "Ver"}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-semibold sm:text-xl">
+                Sin municipio identificado
+              </span>
+              <span className="mt-0.5 block text-xs text-[#8A536C]">
+                Receptores sin ubicación municipal en el registro
+              </span>
+            </span>
+            <b className="shrink-0 text-xl font-extrabold tabular-nums">
+              {toneladas(sinMunicipio.toneladas)}
+            </b>
+            <span className="shrink-0 text-sm underline underline-offset-2">
+              {mostrarSinMunicipio ? "Ocultar" : "Ver"}
+            </span>
           </button>
-          {mostrarOtros && (
-            <div id="detalle-otras-ayudas" ref={otrosDetalleRef} className="vc-aparece mt-3 border-t border-[#E8B5CC] pt-3">
+          {mostrarSinMunicipio && (
+            <div
+              id="detalle-otras-sin-municipio"
+              ref={sinMunicipioRef}
+              className="vc-aparece mt-3 border-t border-[#E8B5CC] pt-3"
+            >
               <ul className="divide-y divide-[#E8B5CC]/60">
-                {otros.destinos.map((destino) => (
-                  <li key={`${destino.nombre}-${destino.grupo ?? ""}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                {sinMunicipio.destinos.map((destino) => (
+                  <li
+                    key={`${destino.nombre}-${destino.grupo ?? ""}`}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                  >
                     <span>
                       {destino.nombre}
-                      {destino.grupo && destino.grupo !== "Sin identificar" && destino.grupo !== "Sin grupo" && (
-                        <span className="ml-2 text-xs text-[#8A536C]">{destino.grupo}</span>
-                      )}
+                      {destino.grupo &&
+                        destino.grupo !== "Sin identificar" &&
+                        destino.grupo !== "Sin grupo" && (
+                          <span className="ml-2 text-xs text-[#8A536C]">{destino.grupo}</span>
+                        )}
                     </span>
                     <b className="shrink-0 tabular-nums">{toneladas(destino.toneladas)}</b>
                   </li>
@@ -620,5 +683,129 @@ function OtrasPorMunicipio({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Quita el prefijo «Cali – » / «Municipio – » del nombre del receptor cuando
+ * el detalle ya dice el municipio: si no, la lista se lee como «Cali – Defensa
+ * Civil» bajo el título «Santiago de Cali».
+ */
+function nombreReceptorSinMunicipio(destino: string, municipio: string): string {
+  const aliases = [municipio, ...NAME_ALIASES_FOR(municipio)];
+  for (const alias of aliases) {
+    const re = new RegExp(
+      `^${escapeRegExp(alias)}\\s*[–—\\-:]\\s*`,
+      "i",
+    );
+    const limpio = destino.replace(re, "").trim();
+    if (limpio && limpio !== destino) return limpio;
+  }
+  return destino;
+}
+
+function NAME_ALIASES_FOR(municipio: string): string[] {
+  const n = normMunicipalityName(municipio);
+  if (n === normMunicipalityName("Santiago de Cali") || n === normMunicipalityName("Cali")) {
+    return ["Cali", "Santiago de Cali"];
+  }
+  if (n === normMunicipalityName("Guadalajara de Buga") || n === normMunicipalityName("Buga")) {
+    return ["Buga", "Guadalajara de Buga"];
+  }
+  return [];
+}
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function DetalleOtrasMunicipio({
+  grupo,
+  onCerrar,
+}: {
+  grupo: OtrasMunicipio;
+  onCerrar: () => void;
+}) {
+  const detalleRef = useRef<HTMLLIElement>(null);
+  useCentrarAlAbrir(detalleRef, grupo.codigoDane ?? "");
+
+  const receptores = useMemo(
+    () =>
+      [...grupo.destinos]
+        .sort((a, b) => b.toneladas - a.toneladas)
+        .map((destino) => ({
+          ...destino,
+          etiqueta: nombreReceptorSinMunicipio(destino.nombre, grupo.nombre),
+        })),
+    [grupo.destinos, grupo.nombre],
+  );
+
+  return (
+    <li
+      ref={detalleRef}
+      className="vc-aparece col-span-full"
+      aria-label={`Otras ayudas con receptor en ${grupo.nombre}`}
+    >
+      {/* Misma tarjeta que el detalle de entregas municipales: cierre arriba a
+          la derecha, zona, nombre, cifra y luego la lista. */}
+      <div className="relative rounded-lg bg-[#123E5C] px-5 py-5 sm:px-6">
+        <button
+          type="button"
+          onClick={onCerrar}
+          aria-label="Cerrar detalle"
+          className="absolute right-2 top-2 flex size-11 items-center justify-center rounded-full text-[#C9E4F2] hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+        >
+          <X aria-hidden className="size-5" />
+        </button>
+
+        <p className="text-[13px] font-extrabold uppercase tracking-[0.18em] text-[#E9A0C0]">
+          Otras ayudas · Zona {grupo.zona}
+        </p>
+        <h4 className="vc-titular mt-1 pr-10 text-[clamp(1.5rem,3.4vw,2.2rem)] leading-tight text-[#FBF8C6]">
+          {grupo.nombre}
+        </h4>
+
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-1">
+          <b className="text-[clamp(1.9rem,4vw,2.9rem)] font-extrabold leading-none tabular-nums text-[#FBF8C6]">
+            {toneladas(grupo.toneladas)}
+          </b>
+          <span className="text-base text-[#C9E4F2]">toneladas aproximadas</span>
+        </div>
+
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-[#C9E4F2]">
+          {receptores.length}{" "}
+          {receptores.length === 1 ? "receptor" : "receptores"} con ubicación en este
+          municipio.{" "}
+          <span className="font-semibold text-[#FBF8C6]">
+            No se suman a las entregas municipales.
+          </span>
+        </p>
+
+        {receptores.length > 0 && (
+          <ul className="mt-4 divide-y divide-white/10 border-t border-white/10">
+            {receptores.map((destino) => (
+              <li
+                key={`${destino.nombre}-${destino.grupo ?? ""}`}
+                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm"
+              >
+                <span className="min-w-0">
+                  <span className="font-semibold text-white">{destino.etiqueta}</span>
+                  {destino.grupo &&
+                    destino.grupo !== "Sin identificar" &&
+                    destino.grupo !== "Sin grupo" && (
+                      <span className="mt-0.5 block text-xs text-[#A8CFE2]">
+                        {destino.grupo}
+                      </span>
+                    )}
+                </span>
+                <b className="shrink-0 tabular-nums text-[#FBF8C6]">
+                  {toneladas(destino.toneladas)}
+                </b>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </li>
   );
 }

@@ -476,10 +476,20 @@ a {
   }
 }
 
-/* En el celular el mapa se acerca con dos dedos; los botones de zoom quedaban debajo de la línea de tiempo. */
+/* En el celular el mapa se acerca con dos dedos; los +/- quedan debajo de
+   otros controles del mapa (antes abajo-izquierda; ahora abajo-derecha). */
 @media (pointer: coarse) {
-  .maplibregl-ctrl-bottom-left .maplibregl-ctrl-group {
+  .maplibregl-ctrl-bottom-left .maplibregl-ctrl-group,
+  .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group {
     display: none;
+  }
+}
+
+/* Escritorio: separa el zoom de la atribución compacta en la misma esquina. */
+@media (pointer: fine) {
+  .theme-ayudas .maplibregl-ctrl-bottom-right {
+    margin-right: 12px;
+    margin-bottom: 12px;
   }
 }
 

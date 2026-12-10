@@ -2,8 +2,8 @@ import { r as __toESM } from "../_runtime.mjs";
 import { a as performance_default } from "../_libs/h3+rou3+srvx+unenv.mjs";
 import { a as require_react, i as require_jsx_runtime } from "../_libs/react+tanstack__react-query.mjs";
 import { o as RotateCcw, t as X, y as CircleQuestionMark } from "../_libs/lucide-react.mjs";
-import { a as useOtras, i as useMunicipios, n as colorDeGrupo, r as toneladas } from "./routes-BaOrm2Li.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/MapaToneladas-0gK5370g.js
+import { a as useOtras, i as useMunicipios, n as colorDeGrupo, r as toneladas } from "./routes-CujbGnDp.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/MapaToneladas-Cb15NXFU.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 /**
@@ -34535,7 +34535,7 @@ function Mapa({ municipios, otras }) {
 			}
 		});
 		mapaRef.current = map;
-		map.addControl(new Cp({ showCompass: false }), "bottom-left");
+		map.addControl(new Cp({ showCompass: false }), "bottom-right");
 		const marcarLibre = (e) => {
 			if (e.originalEvent) vistaLibre.current = true;
 		};
@@ -35336,9 +35336,9 @@ function Digito({ digito }) {
 }
 function PanelControles({ zona, setZona, zonas, rutas, setRutas, enLinea = false }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("aside", {
-		className: `pointer-events-auto z-10 w-[20rem] max-w-full rounded-lg border border-border bg-surface/95 p-3 shadow-lg backdrop-blur ${enLinea ? "w-full" : "absolute bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 max-h-[52dvh] overflow-y-auto"}`,
+		className: `pointer-events-auto z-10 max-w-full rounded-xl border border-border bg-surface/95 p-2.5 shadow-lg backdrop-blur ${enLinea ? "w-full" : "absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 w-[min(22rem,calc(100%-2rem))]"}`,
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-			className: "mt-2 flex flex-wrap gap-1.5",
+			className: "grid grid-cols-3 gap-1 rounded-lg bg-background/70 p-1",
 			role: "group",
 			"aria-label": "Filtrar por zona",
 			children: ["todas", ...zonas].map((z) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Boton, {
@@ -35347,7 +35347,7 @@ function PanelControles({ zona, setZona, zonas, rutas, setRutas, enLinea = false
 				children: z === "todas" ? "Todas" : z
 			}, z))
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "mt-2 grid grid-cols-2 gap-1 rounded-md bg-background/70 p-1",
+			className: "mt-2 grid grid-cols-2 gap-1 rounded-lg bg-background/70 p-1",
 			role: "group",
 			"aria-label": "Líneas de entrega",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Boton, {
@@ -35369,7 +35369,7 @@ function Boton({ activo, onClick, children, deshabilitado = false, titulo }) {
 		disabled: deshabilitado,
 		title: titulo,
 		"aria-pressed": activo,
-		className: `min-h-11 rounded px-2 py-1.5 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0 ${activo ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"}`,
+		className: `min-h-11 w-full rounded-md px-2 py-2 text-center text-[12px] font-semibold leading-tight transition disabled:cursor-not-allowed disabled:opacity-40 md:min-h-9 md:text-[13px] ${activo ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"}`,
 		children
 	});
 }
